@@ -196,7 +196,13 @@ async function extrairPdf(buffer) {
 
   const paginasSemTexto = paginas.filter((pagina) => !pagina.possuiTexto).map((pagina) => pagina.numero);
   const celas = [...new Set(paginas.flatMap((pagina) => pagina.celasIdentificadas))].sort((a, b) => a - b);
-  const totaisBrutos = paginas.flatMap((pagina) => pagina.totaisPorCela);\n  const totaisPorCela = new Map();\n  for (const total of totaisBrutos) {\n    if (total.cela === null) continue;\n    totaisPorCela.set(total.cela, (totaisPorCela.get(total.cela) || 0) + total.quantidade);\n  }\n  const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
+  const totaisBrutos = paginas.flatMap((pagina) => pagina.totaisPorCela);
+  const totaisPorCela = new Map();
+  for (const total of totaisBrutos) {
+    if (total.cela === null) continue;
+    totaisPorCela.set(total.cela, (totaisPorCela.get(total.cela) || 0) + total.quantidade);
+  }
+  const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
   const quantidadePorCela = new Map();
   for (const registro of registrosExtraidos) {
