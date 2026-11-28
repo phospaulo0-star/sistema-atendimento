@@ -36,7 +36,7 @@ Proposta:
 - Logout revoga sessão no servidor.
 - Validação de sessão em cada requisição protegida.
 - Proteção CSRF em operações mutáveis, além de validação de Origin/Host.
-- Expiração por inatividade e limite absoluto de sessão, definidos antes da homologação.
+- A sessão permanece válida sem expiração por inatividade e sem limite absoluto automático. Ela só termina por logout explícito, revogação administrativa, desativação do usuário ou evento de segurança previsto em política.
 - Nenhuma rota usa `usuario_id`, perfil, conta ou áreas vindos de `req.body`, query string ou cabeçalho arbitrário como autoridade.
 
 A camada HTTP hidrata `req.auth.user` consultando a sessão e os vínculos atuais no banco. O módulo `seguranca/autorizacao.js` consome esse objeto confiável.
@@ -73,7 +73,7 @@ O modelo atual não possui tabela de sessões. Uma migration futura deverá cria
 - Política de retenção/limpeza que não apague auditoria operacional.
 - Campos adicionais somente se justificados por requisitos concretos.
 
-A migration também deve revisar a tabela `senhas_diarias`: impedir intervalos conflitantes por usuário/conta, definir qual chave de escopo vale para cada tipo de conta e garantir que a janela seja inequívoca.
+A migration deve permitir sessão sem expiração automática (`expira_em` nulo ou mecanismo equivalente), mantendo `revogada_em` como controle de encerramento explícito. A migration também deve revisar a tabela `senhas_diarias`: impedir intervalos conflitantes por usuário/conta, definir qual chave de escopo vale para cada tipo de conta e garantir que a janela seja inequívoca.
 
 ## 7. Contrato mínimo de rotas (ainda não implementadas)
 
@@ -105,8 +105,11 @@ Todas as rotas mutáveis do domínio devem exigir sessão válida, autorização
 
 ## 9. Decisões pendentes antes de codificar o login
 
-- Prazo de expiração por inatividade e limite absoluto da sessão.
 - Política de recuperação/troca da senha pessoal.
 - Procedimento de contingência se Neon estiver indisponível no momento da virada das 08:00.
+
+## 10. Decisão confirmada sobre duração da sessão
+
+Em 28/11/2026, ficou definido que não haverá encerramento automático por inatividade nem limite máximo automático. O usuário continuará conectado até clicar em **SAIR**. A sessão também poderá ser encerrada por revogação administrativa, desativação da conta ou medida de segurança justificada. O cookie deverá permitir restaurar a sessão após atualizar a página e reiniciar o navegador, sem expor o token ao JavaScript; o servidor continuará validando a sessão e o estado atual do usuário em cada requisição.
 
 A autorização de geração/distribuição e o uso de uma única senha diária compartilhada estão definidos; as demais decisões pendentes precisam ser confirmadas antes de ativar login e senha diária. Até lá, manter login e senha diária desativados e não criar credenciais reais.
