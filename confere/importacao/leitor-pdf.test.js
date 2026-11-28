@@ -146,6 +146,43 @@ test('mantém cela corrente e anexa continuação de setor em linha seguinte', (
 });
 
 
+test('preserva registro cuja procedência e setor continuam na página seguinte', () => {
+  const linhas = [
+    {
+      pagina: 1,
+      texto: 'NOME FICTICIO 18/12/2025',
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 }
+      ]
+    },
+    {
+      pagina: 2,
+      texto: 'ORIGEM CONTINUADA SETOR CONTINUADO',
+      itens: [
+        { texto: 'ORIGEM CONTINUADA', x: 318 },
+        { texto: 'SETOR CONTINUADO', x: 430 }
+      ]
+    },
+    {
+      pagina: 2,
+      texto: 'OUTRO NOME 19/12/2025 ORIGEM B SETOR B',
+      itens: [
+        { texto: 'OUTRO NOME', x: 30 },
+        { texto: '19/12/2025', x: 255 },
+        { texto: 'ORIGEM B', x: 318 },
+        { texto: 'SETOR B', x: 430 }
+      ]
+    }
+  ];
+  const registros = extrairRegistrosDasLinhas(linhas, 595, '023');
+  assert.equal(registros.length, 2);
+  assert.equal(registros[0].pagina, 1);
+  assert.equal(registros[0].procedencia, 'ORIGEM CONTINUADA');
+  assert.equal(registros[0].setorTrabalho, 'SETOR CONTINUADO');
+  assert.equal(registros[1].pagina, 2);
+});
+
 test('continua usando a cela anterior quando o interno aparece no início da página seguinte', () => {
   const linhas = [{
     texto: 'INTERNO FICTICIO 18/12/2025 ORIGEM SETOR',
