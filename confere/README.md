@@ -32,10 +32,15 @@ Concentrar o código próprio do CONFERE DOS PAVILHÕES sem alterar o funcioname
 - A configuração de conexão isolada exige `CONFERE_DATABASE_URL`, ambiente explicitamente de desenvolvimento/teste e hostname permitido, sem fallback para `DATABASE_URL`.
 - O modelo relacional e as migrations 001–006 estão versionados para revisão.
 - As migrations 003 e 004 tiveram testes comportamentais em branch temporária com dados sintéticos; suas funções/triggers ainda não foram instaladas na branch permanente.
-- As regras puras de pré-validação da importação PDF estão em `importacao/regras-aplicacao.js`.
+- As regras puras de pré-validação da aplicação de lotes PDF estão em `importacao/regras-aplicacao.js`.
+- A migration 011 foi preparada para acrescentar RGI ao cadastro de internos e ao registro das linhas extraídas do PDF. Ela está somente versionada na branch de desenvolvimento; ainda não foi aplicada ao Neon.
+- O RGI é texto, para preservar zeros à esquerda e formatos alfanuméricos. Os índices preparados são não exclusivos: duplicidades deverão aparecer para conferência humana, sem bloquear nem vincular cadastros automaticamente.
+- A importação será feita com um PDF independente por pavilhão/área. O lote deverá passar por validação de integridade e completude, extração página a página, conciliação e revisão humana antes de qualquer aplicação.
+- A implementação do extrator específico depende de um PDF de exemplo sanitizado, pois o layout real (texto selecionável, colunas, cabeçalhos e eventual digitalização) determina a estratégia segura de leitura. Não usar documentos com dados pessoais reais para esse primeiro teste.
+- As migrations 005 e 006, que criam rastreabilidade por página, fotografia da relação e confirmação de completude/idempotência, ainda precisam de revisão e aplicação controlada no banco de homologação. Não foram aplicadas na branch permanente do Neon.
 - A primeira camada de autorização de domínio está em `seguranca/autorizacao.js`, com testes em `seguranca/autorizacao.test.js`.
 - As migrations 007, 008 e 009 foram aplicadas ao banco Neon dedicado `confere-pavilhoes-dev`, branch `confere-dev`, criando sessões persistentes, controle de tentativas de login e validação da senha diária por sessão/conta.
-- Em 28/11/2026 foram cadastradas e conferidas as oito áreas operacionais: Pavilhão A (A), Pavilhão B (B), Pavilhão C, Disciplinar Risco e Disciplinar (C), Pavilhão D e CP (D), e Virtual (VIRTUAL). A operação foi idempotente; nenhuma área existente foi alterada.
+- Em 28/11/2026 foram cadastradas e conferidas as oito áreas operacionais: Pavilhão A (A), Pavilhão B, Disciplinar Risco e Disciplinar (C), Pavilhão D e CP (D), e Virtual (VIRTUAL). A operação foi idempotente; nenhuma área existente foi alterada.
 - O serviço de sessão, hash de senha pessoal (`scrypt`), rotas de login/restauração/logout, administração de usuários, geração/validação de senha diária e servidor HTTP isolado estão em `seguranca/` e `server.js`.
 - A primeira interface web está em `public/index.html` e `public/app.js`, servida somente pelo servidor isolado do CONFERE; inclui login pessoal, restauração da sessão, seleção de conta, validação da senha diária, geração de senha por perfis autorizados e logout manual.
 - O primeiro administrador pode ser provisionado pelo script `scripts/criar-primeiro-admin.js`, somente quando a tabela de usuários estiver vazia. Login, nome e senha são lidos de variáveis de ambiente; a senha não deve ser enviada por chat, incluída no repositório ou impressa em logs.
@@ -47,14 +52,15 @@ Concentrar o código próprio do CONFERE DOS PAVILHÕES sem alterar o funcioname
 - O segundo deploy do serviço (`dep-dc5ivr15efls73fnflc0`) terminou como `live` em 28/11/2026. Build: `npm install --prefix confere --omit=dev`; inicialização: `node confere/server.js`; health check HTTP: `/health`. Os logs confirmaram `found 0 vulnerabilities` e `CONFERE isolado ouvindo na porta 10000`.
 - A role de aplicação `confere_app` tem privilégios mínimos. DELETE está liberado exclusivamente em `confere.tentativas_login` para limpeza de tentativas expiradas; não está liberado nas tabelas operacionais.
 
-**Limite atual:** o serviço exclusivo está `live`, mas a homologação funcional ainda não terminou. A rota `/health` está configurada como health check do Render; não foi possível fazer uma chamada HTTP externa independente nesta sessão. Nenhum usuário real foi cadastrado e o primeiro administrador ainda não foi provisionado. Ainda faltam testes de integração HTTP de login/sessão/senha diária, middleware aplicado às futuras rotas de alteração do domínio, parser PDF e telas operacionais dos pavilhões. Não carregar dados reais ainda. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
+**Limite atual:** o serviço exclusivo está `live`, mas a homologação funcional ainda não terminou. A rota `/health` está configurada como health check do Render; não foi possível fazer uma chamada HTTP externa independente nesta sessão. Nenhum usuário real foi cadastrado e o primeiro administrador ainda não foi provisionado. Ainda faltam testes de integração HTTP de login/sessão/senha diária, middleware aplicado às futuras rotas de alteração do domínio, extrator PDF, telas operacionais dos pavilhões e revisão/aplicação controlada das migrations 005, 006 e 011. Não carregar dados reais ainda. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
 
 ## Próximas etapas
 
-1. Verificar a rota `/health` por HTTP e confirmar que o Render a está usando como health check.
-2. Provisionar o primeiro administrador por ambiente protegido, remover as variáveis temporárias e validar login, sessão, logout e senha diária.
-3. Aplicar autorização e validação da senha diária em cada endpoint mutável do domínio.
-4. Implementar serviços, repositórios e endpoints operacionais.
-5. Criar parser PDF e telas dos pavilhões.
-6. Testar com dados sintéticos; não importar dados reais antes de completar a revisão de segurança.
-7. Integrar ao Sistema Atendimento principal somente após autorização expressa.
+1. Obter um PDF de exemplo sanitizado (sem nomes, RGI ou outros dados pessoais reais) de cada modelo de layout que o sistema precisará aceitar.
+2. Com o exemplo, validar leitura de texto e páginas; definir OCR somente se o PDF for imagem digitalizada.
+3. Revisar e aplicar, em transação controlada no Neon de homologação, as migrations 005, 006 e 011 e conferir os privilégios da role de aplicação.
+4. Implementar recebimento isolado do PDF por área, armazenamento temporário seguro, hash SHA-256 e extração página a página.
+5. Construir a tela de revisão: RGI, nome, cela, duplicidades, divergências e possíveis ausências, sem exclusão automática.
+6. Aplicar decisões somente após confirmação explícita do responsável, com transação, trilha de auditoria e idempotência.
+7. Testar com dados sintéticos; não importar dados reais antes de completar a revisão de segurança.
+8. Integrar ao Sistema Atendimento principal somente após autorização expressa.
