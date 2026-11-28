@@ -218,8 +218,7 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
 }
 
 function identificarRegistrosDuplicados(registros) {
-  const vistos = new Map();
-  const duplicidades = [];
+  const grupos = new Map();
 
   for (let indice = 0; indice < (registros || []).length; indice += 1) {
     const registro = registros[indice] || {};
@@ -234,21 +233,22 @@ function identificarRegistrosDuplicados(registros) {
     if (!nome || !cela) continue;
 
     const chave = nome + '|' + cela;
-    const anteriores = vistos.get(chave) || [];
-    if (anteriores.length) {
-      duplicidades.push({
-        indices: [...anteriores, indice],
-        paginas: [...new Set([...anteriores, indice]
-          .map((i) => registros[i]?.pagina)
-          .filter(Number.isInteger))],
-        motivo: 'POSSIVEL_DUPLICIDADE_NOME_E_CELA'
-      });
-    }
-    anteriores.push(indice);
-    vistos.set(chave, anteriores);
+    const indices = grupos.get(chave) || [];
+    indices.push(indice);
+    grupos.set(chave, indices);
   }
-  return duplicidades;
+
+  return [...grupos.values()]
+    .filter((indices) => indices.length > 1)
+    .map((indices) => ({
+      indices,
+      paginas: [...new Set(indices
+        .map((i) => registros[i]?.pagina)
+        .filter(Number.isInteger))],
+      motivo: 'POSSIVEL_DUPLICIDADE_NOME_E_CELA'
+    }));
 }
+
 
 function aplicarPendenciasNaValidacao(validacao, linhasPendentes = []) {
   return {
