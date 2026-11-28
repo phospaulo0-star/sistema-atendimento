@@ -106,7 +106,7 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
       continue;
     }
 
-    const numeroCela = extrairNumeroCela(texto);
+    const numeroCela = extrairNumeroCela(texto, linha.itens);
     if (numeroCela !== null) {
       finalizarRegistro();
       celaAtual = String(numeroCela).padStart(3, '0');
