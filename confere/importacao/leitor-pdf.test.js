@@ -159,6 +159,32 @@ test('continua usando a cela anterior quando o interno aparece no início da pá
   assert.equal(registros[0].cela, '023');
 });
 
+test('valida datas reais do calendário e respeita anos bissextos', () => {
+  const { extrairDataBr } = require('./leitor-pdf');
+  assert.deepEqual(extrairDataBr('29/02/2024'), { texto: '29/02/2024', valida: true });
+  assert.deepEqual(extrairDataBr('29/02/2025'), { texto: '29/02/2025', valida: false });
+  assert.deepEqual(extrairDataBr('31/04/2026'), { texto: '31/04/2026', valida: false });
+  assert.deepEqual(extrairDataBr('15/13/2026'), { texto: '15/13/2026', valida: false });
+});
+
+test('data de entrada impossível gera pendência e bloqueia aprovação', () => {
+  const linhas = [{
+    pagina: 5,
+    texto: 'NOME FICTICIO 31/02/2026 ORIGEM SETOR',
+    itens: [
+      { texto: 'NOME FICTICIO', x: 30 },
+      { texto: '31/02/2026', x: 255 },
+      { texto: 'ORIGEM', x: 318 },
+      { texto: 'SETOR', x: 430 }
+    ]
+  }];
+  const pendencias = identificarLinhasComDataSemNome(linhas, 595);
+  assert.deepEqual(pendencias, [{ pagina: 5, motivo: 'DATA_ENTRADA_INVALIDA' }]);
+  const validacao = aplicarPendenciasNaValidacao({ aprovado: true }, pendencias);
+  assert.equal(validacao.aprovado, false);
+  assert.equal(extrairRegistrosDasLinhas(linhas, 595).length, 0);
+});
+
 test('sinaliza linha com data de entrada mas sem nome', () => {
   const linhas = [{
     pagina: 3,
