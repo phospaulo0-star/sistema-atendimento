@@ -170,6 +170,32 @@ test('não anexa o total geral do pavilhão ao último registro', () => {
   assert.equal(registros[0].setorTrabalho, 'SETOR');
 });
 
+test('usa as posições dos itens ao reconhecer o cabeçalho especial da primeira cela', () => {
+  const linhas = [{
+    texto: 'CELA SOLARIO 001 UNICO',
+    itens: [
+      { texto: 'CELA', x: 31 },
+      { texto: 'SOLARIO', x: 34 },
+      { texto: '001', x: 66 },
+      { texto: 'UNICO', x: 82 }
+    ]
+  }];
+  const registros = extrairRegistrosDasLinhas(linhas, 595);
+  assert.deepEqual(registros, []);
+});
+
+test('não transforma número de página em cela durante a extração dos registros', () => {
+  const linhas = [{
+    texto: 'CELA 2',
+    itens: [
+      { texto: 'CELA', x: 31 },
+      { texto: '2', x: 513 }
+    ]
+  }];
+  const registros = extrairRegistrosDasLinhas(linhas, 595);
+  assert.deepEqual(registros, []);
+});
+
 test('não confunde número de página com número da cela', () => {
   const resultado = identificarEstruturaDaPagina([{
     texto: 'CELA 2',
