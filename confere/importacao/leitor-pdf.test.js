@@ -152,6 +152,31 @@ test('detecta divergência quando o total declarado da cela não corresponde aos
   }]);
 });
 
+test('aprova total geral somente quando soma das celas e registros coincidem', () => {
+  assert.deepEqual(validarTotalGeralPavilhao(400, 400, 400), {
+    aprovado: true,
+    pendencias: []
+  });
+});
+
+test('identifica soma das celas diferente do total geral', () => {
+  const resultado = validarTotalGeralPavilhao(400, 399, 400);
+  assert.equal(resultado.aprovado, false);
+  assert.equal(resultado.pendencias[0].motivo, 'SOMA_CELAS_DIVERGENTE_TOTAL_PAVILHAO');
+});
+
+test('identifica quantidade extraída diferente do total geral mesmo com soma das celas correta', () => {
+  const resultado = validarTotalGeralPavilhao(400, 400, 399);
+  assert.equal(resultado.aprovado, false);
+  assert.equal(resultado.pendencias[0].motivo, 'QUANTIDADE_REGISTROS_DIVERGENTE_TOTAL_PAVILHAO');
+});
+
+test('bloqueia validação quando o total geral do pavilhão não está informado', () => {
+  const resultado = validarTotalGeralPavilhao(null, 400, 400);
+  assert.equal(resultado.aprovado, false);
+  assert.equal(resultado.pendencias[0].motivo, 'TOTAL_PAVILHAO_NAO_INFORMADO');
+});
+
 test('bloqueia aprovação quando existe linha pendente', () => {
   const validacao = {
     totalPavilhaoDeclarado: 400,
