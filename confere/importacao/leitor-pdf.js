@@ -191,6 +191,13 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
   }));
 }
 
+function aplicarPendenciasNaValidacao(validacao, linhasPendentes = []) {
+  return {
+    ...validacao,
+    aprovado: Boolean(validacao?.aprovado) && linhasPendentes.length === 0
+  };
+}
+
 async function extrairPdf(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
     throw new TypeError('O arquivo PDF está vazio ou inválido.');
@@ -298,10 +305,7 @@ async function extrairPdf(buffer) {
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
     quantidadeLinhasPendentes: linhasPendentes.length,
     linhasPendentes,
-    validacaoTotais: {
-      ...validacaoTotais,
-      aprovado: validacaoTotais.aprovado && linhasPendentes.length === 0
-    },
+    validacaoTotais: aplicarPendenciasNaValidacao(validacaoTotais, linhasPendentes),
     hashArquivoSha256: crypto.createHash('sha256').update(buffer).digest('hex'),
     paginas
   };
@@ -314,5 +318,6 @@ module.exports = {
   identificarEstruturaDaPagina,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
+  aplicarPendenciasNaValidacao,
   extrairPdf
 };
