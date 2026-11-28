@@ -269,6 +269,45 @@ function identificarPaginasDuplicadas(paginas) {
     }));
 }
 
+function identificarSequenciaPaginas(paginas) {
+  const paginasComMarcador = (paginas || []).filter((pagina) =>
+    /\\bPAG(?:INA)?\\.?\\s*\\d*/i.test(String(pagina?.textoExtraido || ''))
+  );
+  if (paginasComMarcador.length === 0) return [];
+
+  const pendencias = [];
+  const totalEsperado = (paginas || []).length;
+  for (const pagina of paginas || []) {
+    const texto = String(pagina?.textoExtraido || '').replace(/\\s+/g, ' ');
+    const marcadores = [...texto.matchAll(/\\bPAG(?:INA)?\\.?\\s*(\\d+)\\s*(?:\\/|DE)\\s*(\\d+)\\b/gi)];
+    if (marcadores.length !== 1) {
+      pendencias.push({
+        pagina: Number.isInteger(pagina?.numero) ? pagina.numero : null,
+        motivo: marcadores.length === 0 ? 'NUMERACAO_PAGINA_AUSENTE_OU_ILEGIVEL' : 'NUMERACAO_PAGINA_AMBIGUA'
+      });
+      continue;
+    }
+    const numeroImpresso = Number(marcadores[0][1]);
+    const totalImpresso = Number(marcadores[0][2]);
+    if (numeroImpresso !== pagina.numero || totalImpresso !== totalEsperado) {
+      pendencias.push({
+        pagina: Number.isInteger(pagina?.numero) ? pagina.numero : null,
+        motivo: 'SEQUENCIA_PAGINAS_INCONSISTENTE'
+      });
+    }
+  }
+  return pendencias;
+}
+
+function identificarPaginasSemTextoUtil(paginas) {
+  return (paginas || [])
+    .filter((pagina) => !String(pagina?.textoCorpo || '').trim())
+    .map((pagina) => ({
+      pagina: Number.isInteger(pagina?.numero) ? pagina.numero : null,
+      motivo: 'PAGINA_SEM_TEXTO_UTIL'
+    }));
+}
+
 function aplicarPendenciasNaValidacao(validacao, linhasPendentes = []) {
   return {
     ...validacao,
@@ -328,8 +367,7 @@ async function extrairPdf(buffer) {
         numero,
         quantidadeCaracteres: texto.length,
         hashTexto: crypto.createHash('sha256').update(textoCorpoParaHash, 'utf8').digest('hex'),
-        textoExtraido: texto,
-        linhas,
+        textoExtraido: texto,\n        textoCorpo,\n        linhas,
         celasIdentificadas: estrutura.celas,
         totaisPorCela: estrutura.totais,
         registrosExtraidos,
@@ -353,10 +391,9 @@ async function extrairPdf(buffer) {
   }
   const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
-  const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);
-  const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
+  const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);\n  const pendenciasSequenciaPaginas = identificarSequenciaPaginas(paginas);\n  const paginasSemTextoUtil = identificarPaginasSemTextoUtil(paginas);\n  const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
   const paginasDuplicadas = identificarPaginasDuplicadas(paginas);
-  const pendenciasDeRevisao = [...linhasPendentes, ...duplicidades, ...paginasDuplicadas];
+  const pendenciasDeRevisao = [...linhasPendentes, ...pendenciasSequenciaPaginas, ...paginasSemTextoUtil, ...duplicidades, ...paginasDuplicadas];
   const quantidadePorCela = new Map();
   for (const registro of registrosExtraidos) {
     if (!registro.cela) continue;
@@ -386,8 +423,7 @@ async function extrairPdf(buffer) {
     nomeMotor: 'pdfjs-dist',
     versaoMotor: '4.10.38',
     quantidadePaginas: paginas.length,
-    quantidadePaginasSemTexto: paginasSemTexto.length,
-    paginasSemTexto,
+    quantidadePaginasSemTexto: paginasSemTexto.length,\n    paginasSemTexto,\n    quantidadePaginasSemTextoUtil: paginasSemTextoUtil.length,\n    paginasSemTextoUtil: paginasSemTextoUtil.map((item) => item.pagina),\n    pendenciasSequenciaPaginas,
     celasIdentificadas: celas,
     totaisDeclaradosPorCela: totais,
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
@@ -411,8 +447,7 @@ module.exports = {
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
-  identificarPaginasDuplicadas,
-  extrairDataBr,
+  identificarPaginasDuplicadas,\n  identificarSequenciaPaginas,\n  identificarPaginasSemTextoUtil,\n  extrairDataBr,
   aplicarPendenciasNaValidacao,
   extrairPdf
 };
