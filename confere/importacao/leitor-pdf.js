@@ -250,6 +250,25 @@ function identificarRegistrosDuplicados(registros) {
 }
 
 
+function identificarPaginasDuplicadas(paginas) {
+  const grupos = new Map();
+  for (const pagina of paginas || []) {
+    const hash = String(pagina?.hashTexto || '').toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(hash)) continue;
+    const numeros = grupos.get(hash) || [];
+    if (Number.isInteger(pagina.numero)) numeros.push(pagina.numero);
+    grupos.set(hash, numeros);
+  }
+
+  return [...grupos.entries()]
+    .filter(([, numeros]) => numeros.length > 1)
+    .map(([hashTexto, paginas]) => ({
+      hashTexto,
+      paginas,
+      motivo: 'POSSIVEL_PAGINA_DUPLICADA'
+    }));
+}
+
 function aplicarPendenciasNaValidacao(validacao, linhasPendentes = []) {
   return {
     ...validacao,
@@ -329,7 +348,8 @@ async function extrairPdf(buffer) {
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
   const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);
   const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
-  const pendenciasDeRevisao = [...linhasPendentes, ...duplicidades];
+  const paginasDuplicadas = identificarPaginasDuplicadas(paginas);
+  const pendenciasDeRevisao = [...linhasPendentes, ...duplicidades, ...paginasDuplicadas];
   const quantidadePorCela = new Map();
   for (const registro of registrosExtraidos) {
     if (!registro.cela) continue;
@@ -368,6 +388,8 @@ async function extrairPdf(buffer) {
     linhasPendentes,
     quantidadePossiveisDuplicidades: duplicidades.length,
     possiveisDuplicidades: duplicidades,
+    quantidadePaginasDuplicadas: paginasDuplicadas.length,
+    paginasDuplicadas,
     validacaoTotais: aplicarPendenciasNaValidacao(validacaoTotais, pendenciasDeRevisao),
     hashArquivoSha256: crypto.createHash('sha256').update(buffer).digest('hex'),
     paginas
@@ -382,6 +404,7 @@ module.exports = {
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
+  identificarPaginasDuplicadas,
   extrairDataBr,
   aplicarPendenciasNaValidacao,
   extrairPdf
