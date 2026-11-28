@@ -269,7 +269,7 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
         ? String(valor).padStart(3, '0') : null;
     }
     const texto = limparCampo(valor);
-    if (!/^\\d{1,3}$/.test(texto)) return null;
+    if (!/^\d{1,3}$/.test(texto)) return null;
     const numero = Number(texto);
     return numero >= 1 && numero <= 999 ? String(numero).padStart(3, '0') : null;
   }
