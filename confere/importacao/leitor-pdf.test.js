@@ -176,6 +176,11 @@ test('sinaliza nomes repetidos na mesma cela sem mesclar nem excluir registros',
   assert.equal(registros.length, 4);
   assert.equal(registros[0].nome, 'João da Silva');
   assert.equal(registros[1].nome, 'JOAO DA SILVA');
+  assert.equal(identificarRegistrosDuplicados([
+    { nome: 'Nome Repetido', cela: '009', pagina: 1 },
+    { nome: 'NOME REPETIDO', cela: '009', pagina: 2 },
+    { nome: 'Nome Repetido', cela: '009', pagina: 3 }
+  ])[0].indices.length, 3);
 });
 
 test('não tenta concluir duplicidade quando a cela não foi identificada', () => {
