@@ -205,7 +205,7 @@ async function extrairPdf(buffer) {
     extraido: total.cela === null ? null : (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0)
   }));
   const textoTotalPavilhao = paginas.flatMap((pagina) => pagina.linhas).map((linha) => linha.texto).join(' ')
-    .match(/TOTAL\\s+PAVILH[ÃA]O\\s*:?\\s*(\\d+)/i);
+    .match(/TOTAL\s+PAVILH[ÃA]O\s*:?\s*(\d+)/i);
   const totalPavilhaoDeclarado = textoTotalPavilhao ? Number(textoTotalPavilhao[1]) : null;
   const somaTotaisCelas = totais.reduce((soma, total) => soma + total.quantidade, 0);
   const validacaoTotais = {
