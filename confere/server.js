@@ -8,6 +8,7 @@ const { criarRouterAuth } = require('./seguranca/rotas-auth');
 const { criarServicoSenhasDiarias } = require('./seguranca/senhas-diarias');
 const { criarRouterSenhaDiaria } = require('./seguranca/rotas-senha-diaria');
 const { criarRouterAdministracao } = require('./seguranca/rotas-administracao');
+const { criarPrimeiroAdmin } = require('./scripts/criar-primeiro-admin');
 
 function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   const app = express();
@@ -54,12 +55,46 @@ function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   return app;
 }
 
-if (require.main === module) {
+async function iniciarServidor() {
+  const pool = getConferePool();
+  const valoresBootstrap = [
+    process.env.CONFERE_BOOTSTRAP_LOGIN,
+    process.env.CONFERE_BOOTSTRAP_NOME,
+    process.env.CONFERE_BOOTSTRAP_SENHA
+  ];
+  const bootstrapConfigurado = valoresBootstrap.some((valor) => String(valor || '').length > 0);
+
+  if (bootstrapConfigurado) {
+    try {
+      const resultado = await criarPrimeiroAdmin({
+        pool,
+        login: valoresBootstrap[0],
+        nome: valoresBootstrap[1],
+        senha: valoresBootstrap[2]
+      });
+      if (resultado.criado) {
+        console.log('[CONFERE] Primeiro administrador provisionado. Remova as variáveis temporárias de bootstrap.');
+      } else {
+        console.log('[CONFERE] Bootstrap ignorado: já existe usuário cadastrado.');
+      }
+    } catch (error) {
+      // O serviço permanece disponível; nenhum segredo é registrado.
+      console.error('[CONFERE] Não foi possível concluir o bootstrap:', error?.message || 'erro desconhecido');
+    }
+  }
+
   const porta = Number(process.env.CONFERE_PORT || process.env.PORT || 3100);
-  const app = criarAplicacaoConfere();
+  const app = criarAplicacaoConfere({ pool });
   app.listen(porta, '0.0.0.0', () => {
     console.log(`CONFERE isolado ouvindo na porta ${porta}`);
   });
 }
 
-module.exports = { criarAplicacaoConfere };
+if (require.main === module) {
+  iniciarServidor().catch((error) => {
+    console.error('[CONFERE] Falha ao iniciar servidor:', error?.message || 'erro desconhecido');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { criarAplicacaoConfere, iniciarServidor };
