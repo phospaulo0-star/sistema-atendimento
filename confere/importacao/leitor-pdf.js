@@ -92,7 +92,7 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
       continue;
     }
 
-    if (/TOTAL\s+CELA/i.test(texto) || /Interno\(a\)|Dt Entrada|Procedência|Setor Trabalho/i.test(texto)) {
+    if (/TOTAL\s+CELA/i.test(texto) || /TOTAL\s+PAVILH[ÃA]O/i.test(texto) || /Interno\(a\)|Dt Entrada|Procedência|Setor Trabalho/i.test(texto)) {
       finalizarRegistro();
       continue;
     }
