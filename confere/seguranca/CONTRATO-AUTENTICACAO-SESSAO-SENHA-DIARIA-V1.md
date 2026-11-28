@@ -1,6 +1,6 @@
 # CONFERE — contrato de autenticação, sessão e senha diária (proposta v1)
 
-**Status:** desenho para implementação e revisão. Não cria usuários, sessões, senhas nem altera o banco.
+**Status:** contrato funcional em implementação. Não cria usuários reais nem senhas operacionais.
 
 ## 1. Identidades e níveis de autenticação
 
@@ -62,9 +62,9 @@ A geração e a distribuição da senha diária única e compartilhada ficam aut
 
 O banco atual contém `senhas_diarias`, com hash e intervalo de validade, mas ainda não há serviço de autenticação, sessão, verificação nem rotina de rotação. Não executar job automático até a regra de geração/distribuição e o tratamento de indisponibilidade estarem testados.
 
-## 6. Migração necessária antes do login
+## 6. Migração de sessões e tentativas de login
 
-O modelo atual não possui tabela de sessões. Uma migration futura deverá criar, no mínimo:
+As migrations 007 e 008 foram aplicadas ao banco Neon de desenvolvimento `confere-dev`. A migration 007 criou `confere.sessoes`; a migration 008 criou `confere.tentativas_login`. Ambas foram testadas primeiro em branches Neon temporárias.
 
 - `sessoes`: ID, usuário, hash do token, criada_em, expira_em, ultimo_uso_em, revogada_em, motivo_revogacao e metadados de segurança minimizados.
 - Índice único para hash do token.
@@ -75,7 +75,7 @@ O modelo atual não possui tabela de sessões. Uma migration futura deverá cria
 
 A migration deve permitir sessão sem expiração automática (`expira_em` nulo ou mecanismo equivalente), mantendo `revogada_em` como controle de encerramento explícito. A migration também deve revisar a tabela `senhas_diarias`: impedir intervalos conflitantes por usuário/conta, definir qual chave de escopo vale para cada tipo de conta e garantir que a janela seja inequívoca.
 
-## 7. Contrato mínimo de rotas (ainda não implementadas)
+## 7. Contrato mínimo de rotas
 
 | Rota | Acesso | Efeito |
 |---|---|---|
@@ -103,7 +103,7 @@ Todas as rotas mutáveis do domínio devem exigir sessão válida, autorização
 12. Duas senhas diárias conflitantes para a mesma conta/janela são impedidas.
 13. Logs e auditoria não contêm senha, hash, token ou cookie.
 
-## 9. Decisões pendentes antes de codificar o login
+## 9. Decisões pendentes antes de ativar o login em produção
 
 - Política de recuperação/troca da senha pessoal.
 - Procedimento de contingência se Neon estiver indisponível no momento da virada das 08:00.
@@ -112,4 +112,14 @@ Todas as rotas mutáveis do domínio devem exigir sessão válida, autorização
 
 Em 28/11/2026, ficou definido que não haverá encerramento automático por inatividade nem limite máximo automático. O usuário continuará conectado até clicar em **SAIR**. A sessão também poderá ser encerrada por revogação administrativa, desativação da conta ou medida de segurança justificada. O cookie deverá permitir restaurar a sessão após atualizar a página e reiniciar o navegador, sem expor o token ao JavaScript; o servidor continuará validando a sessão e o estado atual do usuário em cada requisição.
 
-A autorização de geração/distribuição e o uso de uma única senha diária compartilhada estão definidos; as demais decisões pendentes precisam ser confirmadas antes de ativar login e senha diária. Até lá, manter login e senha diária desativados e não criar credenciais reais.
+A autorização de geração/distribuição e o uso de uma única senha diária compartilhada estão definidos. As decisões pendentes de recuperação da senha pessoal e contingência de indisponibilidade do Neon precisam ser fechadas antes da ativação operacional. Até lá, não criar credenciais reais nem liberar mutações do domínio.
+
+## 11. Estado técnico em 28/11/2026
+
+- Implementado em `seguranca/sessoes.js`: token aleatório, armazenamento apenas do hash, validação em cada requisição e revogação explícita.
+- Implementado em `seguranca/senhas-pessoais.js`: hash scrypt com salt individual e comparação em tempo constante.
+- Implementado em `seguranca/rotas-auth.js`: `POST /auth/login`, `GET /auth/me` e `POST /auth/logout`, validação de Origin e rate limit persistente por login/IP.
+- Implementado em `server.js`: servidor HTTP isolado do servidor principal.
+- Cookie persistente `HttpOnly`, `Secure`, `SameSite=Lax`, renovado durante o uso autenticado. O navegador pode aplicar limite próprio de duração do cookie; o cookie é renovado em cada consulta autenticada para manter a sessão ao longo do uso.
+- `GET /auth/me` informa que a senha diária ainda é necessária e mantém mutações bloqueadas. O verificador da senha diária e as rotas operacionais ainda não foram implementados.
+- Os testes foram escritos, mas ainda não foram executados em runtime. Nenhum usuário real foi criado e o servidor não foi publicado.
