@@ -34,10 +34,21 @@ function agruparItensEmLinhas(itens, toleranciaY = 2.5) {
     }));
 }
 
-function extrairNumeroCela(texto) {
+function extrairNumeroCela(texto, itens = []) {
   const valor = String(texto || '');
-  if (/TOTAL\s+CELA/i.test(valor)) return null;
-  const match = valor.match(/\bCELA\b.*?\b0*(\d{1,3})\b/i);
+  if (/TOTAL\\s+CELA/i.test(valor)) return null;
+
+  const itemCela = (itens || []).find((item) =>
+    item.x < 60 && /^CELA$/i.test(String(item.texto || '').trim())
+  );
+  if (itemCela) {
+    const itemNumero = itens.find((item) =>
+      item.x >= 55 && item.x <= 120 && /^\\d{1,3}$/.test(String(item.texto || '').trim())
+    );
+    if (itemNumero) return Number(itemNumero.texto);
+  }
+
+  const match = valor.match(/\\bCELA\\s*0*(\\d{1,3})(?:\\s*UNICO)?\\b/i);
   return match ? Number(match[1]) : null;
 }
 
@@ -47,7 +58,7 @@ function identificarEstruturaDaPagina(linhas, celaInicial = null) {
   let celaAtual = celaInicial;
   for (const linha of linhas) {
     const texto = linha.texto || '';
-    const numeroCela = extrairNumeroCela(texto);
+    const numeroCela = extrairNumeroCela(texto, linha.itens);
     if (numeroCela !== null) {
       celaAtual = numeroCela;
       celas.push(celaAtual);
