@@ -18,8 +18,10 @@ async function main() {
 
   const pool = getConferePool();
   const client = await pool.connect();
+  let transacaoIniciada = false;
   try {
     await client.query('BEGIN');
+    transacaoIniciada = true;
     await client.query('LOCK TABLE confere.usuarios IN EXCLUSIVE MODE');
     const count = await client.query('SELECT count(*)::int AS total FROM confere.usuarios');
     if (count.rows[0].total !== 0) {
@@ -32,9 +34,10 @@ async function main() {
       [login, nome, hash]
     );
     await client.query('COMMIT');
-    process.stdout.write('Primeiro administrador criado. Remova imediatamente as variáveis de bootstrap do ambiente.\\n');
+    transacaoIniciada = false;
+    process.stdout.write('Primeiro administrador criado. Remova imediatamente as variáveis de bootstrap do ambiente.\n');
   } catch (error) {
-    await client.query('ROLLBACK');
+    if (transacaoIniciada) await client.query('ROLLBACK').catch(() => {});
     throw error;
   } finally {
     client.release();
@@ -45,7 +48,7 @@ async function main() {
 if (require.main === module) {
   main().catch((error) => {
     // Não imprimir variáveis de ambiente nem conteúdo de credenciais.
-    process.stderr.write(`Falha no bootstrap: ${error.message}\\n`);
+    process.stderr.write(`Falha no bootstrap: ${error.message}\n`);
     process.exitCode = 1;
   });
 }
