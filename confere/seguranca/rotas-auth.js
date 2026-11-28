@@ -76,10 +76,10 @@ function criarRouterAuth({ express, pool, sessoes, appOrigin, segredoRateLimit }
          END,
          janela_inicio = CASE
            WHEN atual.janela_inicio < now() - INTERVAL '15 minutes' THEN now()
-           ELSE confere.tentativas_login.janela_inicio
+           ELSE atual.janela_inicio
          END,
          bloqueado_ate = CASE
-           WHEN confere.tentativas_login.janela_inicio < now() - INTERVAL '15 minutes' THEN NULL
+           WHEN atual.janela_inicio < now() - INTERVAL '15 minutes' THEN NULL
            WHEN atual.tentativas + 1 >= $2 THEN now() + INTERVAL '15 minutes'
            ELSE atual.bloqueado_ate
          END,
