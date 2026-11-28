@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>Confere dos Pavilhões | CPAIG</title>
+  <style>
+    :root{color-scheme:light;--navy:#102a43;--navy2:#183b56;--gold:#e2b84b;--paper:#f3f6f8;--ink:#203040;--muted:#667788;--line:#d9e1e8;--white:#fff;--danger:#a52828;--ok:#176b46}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#e9eff4 0%,#f7f9fb 55%,#e8eef3 100%);font-family:Arial,Helvetica,sans-serif;color:var(--ink);display:flex;flex-direction:column}
+    header{background:var(--navy);color:white;border-bottom:4px solid var(--gold);padding:20px 24px}
+    .head{max-width:1080px;margin:auto;display:flex;align-items:center;gap:14px}.mark{width:48px;height:48px;border:2px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font-weight:800;font-size:19px;flex:none}
+    .head h1{font-size:18px;letter-spacing:.06em;margin:0 0 5px}.head p{font-size:12px;color:#d6e0e8;margin:0;letter-spacing:.12em}
+    main{width:min(100% - 32px,480px);margin:54px auto 40px;flex:1}.card{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px #102a4312;overflow:hidden}
+    .cardtop{padding:26px 28px 20px;border-bottom:1px solid var(--line)}.eyebrow{color:#92701d;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin:0 0 9px}
+    h2{font-size:24px;color:var(--navy);margin:0 0 8px}.intro{font-size:14px;line-height:1.55;color:var(--muted);margin:0}
+    form,.content{padding:24px 28px 28px}.field{margin-bottom:18px}label{display:block;font-size:13px;font-weight:700;color:#34495b;margin-bottom:8px}
+    input,select{width:100%;height:46px;border:1px solid #cbd6df;border-radius:9px;padding:0 13px;font-size:15px;color:var(--ink);background:#fff;outline:none}
+    input:focus,select:focus{border-color:#39739a;box-shadow:0 0 0 3px #39739a20}
+    button{border:0;border-radius:9px;min-height:46px;padding:0 18px;background:var(--navy);color:white;font-weight:700;font-size:14px;cursor:pointer;width:100%}
+    button:hover{background:var(--navy2)}button:disabled{opacity:.6;cursor:wait}.secondary{background:#edf2f6;color:var(--navy);border:1px solid var(--line)}.secondary:hover{background:#e1e9ef}
+    .message{font-size:13px;line-height:1.5;margin:14px 0 0;min-height:18px;color:var(--danger)}.message.ok{color:var(--ok)}
+    .foot{text-align:center;color:#718191;font-size:11px;margin-top:18px;line-height:1.6}
+    .hidden{display:none!important}.welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.welcome h2{font-size:21px;margin:0}.pill{display:inline-block;background:#edf3f7;color:var(--navy);border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800}
+    .rule{height:1px;background:var(--line);margin:20px 0}.notice{background:#fff8e6;border:1px solid #f0d99c;border-radius:9px;padding:12px 13px;color:#6d5519;font-size:12px;line-height:1.5;margin-bottom:18px}
+    .generated{background:#eef7f1;border:1px solid #cce5d5;border-radius:10px;padding:14px;margin:14px 0}.generated strong{display:block;font-size:22px;letter-spacing:.1em;color:#145c3b;overflow-wrap:anywhere;margin:8px 0}.small{font-size:12px;color:var(--muted);line-height:1.5}
+    footer{padding:18px;text-align:center;color:#84919d;font-size:11px}
+    @media(max-width:520px){header{padding:16px}.head h1{font-size:15px}main{margin:28px auto}.cardtop{padding:22px 21px 17px}form,.content{padding:21px}.welcome{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+<header><div class="head"><div class="mark">CP</div><div><h1>POLÍCIA PENAL DE MATO GROSSO DO SUL</h1><p>CPAIG · CONFERE DOS PAVILHÕES</p></div></div></header>
+<main>
+  <section class="card" id="loginCard">
+    <div class="cardtop"><p class="eyebrow">Acesso restrito</p><h2>Entrar no Confere</h2><p class="intro">Utilize seu login e sua senha pessoal para acessar o módulo de conferência dos pavilhões.</p></div>
+    <form id="loginForm" autocomplete="on">
+      <div class="field"><label for="login">Login</label><input id="login" name="username" autocomplete="username" maxlength="60" required></div>
+      <div class="field"><label for="senha">Senha pessoal</label><input id="senha" name="password" type="password" autocomplete="current-password" maxlength="256" required></div>
+      <button id="loginButton" type="submit">ENTRAR</button><p class="message" id="loginMessage" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="card hidden" id="dailyCard">
+    <div class="cardtop"><p class="eyebrow">Segundo nível de acesso</p><h2>Senha diária</h2><p class="intro">Informe a senha diária da conta operacional para liberar as operações do Confere.</p></div>
+    <div class="content">
+      <div class="field"><label for="conta">Conta operacional</label><select id="conta"></select></div>
+      <div class="field"><label for="senhaDiaria">Senha diária</label><input id="senhaDiaria" type="password" autocomplete="off" maxlength="128" required></div>
+      <button id="validateButton" type="button">VALIDAR SENHA DIÁRIA</button>
+      <p class="message" id="dailyMessage" role="status" aria-live="polite"></p>
+      <div class="rule"></div>
+      <div id="generator" class="hidden">
+        <p class="small">Perfis autorizados podem gerar a senha diária de uma conta. Ela será exibida uma única vez; copie e distribua por canal seguro.</p>
+        <button id="generateButton" class="secondary" type="button">GERAR SENHA DIÁRIA DESTA CONTA</button>
+        <div id="generatedBox" class="generated hidden"><span class="small">Senha gerada — copie agora</span><strong id="generatedPassword"></strong><button id="copyButton" class="secondary" type="button">COPIAR SENHA</button><p class="small" id="generatedValidity"></p></div>
+      </div>
+      <button id="logoutButton" class="secondary" type="button">SAIR</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="readyCard">
+    <div class="cardtop"><p class="eyebrow">Acesso confirmado</p><h2 id="readyTitle">Conta liberada</h2><p class="intro" id="readyIntro"></p></div>
+    <div class="content"><div class="notice">A autenticação e a senha diária foram validadas. As telas operacionais dos pavilhões serão disponibilizadas nesta etapa seguinte do desenvolvimento.</div><button id="logoutButtonReady" class="secondary" type="button">SAIR</button></div>
+  </section>
+  <div class="foot">A sessão permanece ativa até o usuário selecionar <b>SAIR</b>.<br>O acesso é individual e as operações serão registradas no histórico.</div>
+</main>
+<footer>CPAIG · Ambiente de desenvolvimento do Confere dos Pavilhões</footer>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const labels = {A:'Pavilhão A',B:'Pavilhão B',C:'Pavilhão C / Disciplinar',D:'Pavilhão D / CP',VIRTUAL:'Virtual'};
+  const geradores = ['ADMINISTRADOR','CHEFE','AUXILIAR'];
+  let usuario = null;
+  let contaAtual = null;
+  let senhaGerada = '';
+  async function api(path, options={}) {
+    const response = await fetch(path, {credentials:'same-origin', ...options, headers:{'Content-Type':'application/json', ...(options.headers||{})}});
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok) {
+      const errors = {
+        CREDENCIAIS_INVALIDAS:'Login ou senha pessoal incorretos.',
+        TENTE_NOVAMENTE_MAIS_TARDE:'Muitas tentativas. Aguarde 15 minutos e tente novamente.',
+        SESSAO_NAO_AUTENTICADA:'Sua sessão não está ativa. Entre novamente.',
+        SENHA_DIARIA_INVALIDA_OU_VENCIDA:'Senha diária incorreta ou vencida.',
+        SEM_ACESSO_A_CONTA:'Seu usuário não possui acesso a esta conta.',
+        ORIGEM_NAO_PERMITIDA:'Origem da solicitação não autorizada.'
+      };
+      throw new Error(errors[data.erro] || 'Não foi possível concluir. Tente novamente.');
+    }
+    return data;
+  }
+  function show(id) { ['loginCard','dailyCard','readyCard'].forEach(x=>$(x).classList.toggle('hidden',x!==id)); }
+  function msg(id,text,ok=false){$(id).textContent=text;$(id).classList.toggle('ok',ok);}
+  function montarContas(u) {
+    const contas = geradores.includes(u.perfil) ? Object.keys(labels) : (u.contas||[]);
+    $('conta').replaceChildren();
+    contas.forEach(c=>{if(!labels[c])return;const o=document.createElement('option');o.value=c;o.textContent=labels[c];$('conta').append(o);});
+    if (!contas.length) throw new Error('Nenhuma conta operacional está vinculada ao seu usuário. Procure o administrador.');
+    contaAtual=$('conta').value;
+    $('generator').classList.toggle('hidden',!geradores.includes(u.perfil));
+  }
+  async function restaurarSessao() {
+    try {
+      const data=await api('/auth/me');
+      usuario=data.usuario;
+      montarContas(usuario);
+      show('dailyCard');
+    } catch { show('loginCard'); }
+  }
+  $('loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();$('loginButton').disabled=true;msg('loginMessage','');
+    try {
+      await api('/auth/login',{method:'POST',body:JSON.stringify({login:$('login').value,senha:$('senha').value})});
+      const data=await api('/auth/me');usuario=data.usuario;montarContas(usuario);$('senha').value='';show('dailyCard');
+    } catch(err){msg('loginMessage',err.message);}
+    finally{$('loginButton').disabled=false;}
+  });
+  $('conta').addEventListener('change',()=>{contaAtual=$('conta').value;$('generatedBox').classList.add('hidden');senhaGerada='';});
+  $('validateButton').addEventListener('click',async()=>{
+    $('validateButton').disabled=true;msg('dailyMessage','');
+    try {
+      await api('/daily-password/validate',{method:'POST',body:JSON.stringify({contaCodigo:$('conta').value,senha:$('senhaDiaria').value})});
+      const nome=usuario.nome_exibicao||usuario.login;
+      $('readyTitle').textContent='Bem-vindo, '+nome;
+      $('readyIntro').textContent='Acesso liberado para '+labels[$('conta').value]+'.';
+      $('senhaDiaria').value='';show('readyCard');
+    } catch(err){msg('dailyMessage',err.message);}
+    finally{$('validateButton').disabled=false;}
+  });
+  $('generateButton').addEventListener('click',async()=>{
+    $('generateButton').disabled=true;$('generatedBox').classList.add('hidden');senhaGerada='';
+    try {
+      const d=await api('/daily-password/generate',{method:'POST',body:JSON.stringify({contaCodigo:$('conta').value})});
+      senhaGerada=d.senha;$('generatedPassword').textContent=senhaGerada;
+      $('generatedValidity').textContent='Válida de '+new Date(d.validFrom).toLocaleString('pt-BR')+' até '+new Date(d.validUntil).toLocaleString('pt-BR')+'.';
+      $('generatedBox').classList.remove('hidden');
+    } catch(err){msg('dailyMessage',err.message);}
+    finally{$('generateButton').disabled=false;}
+  });
+  $('copyButton').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(senhaGerada);msg('dailyMessage','Senha copiada. Distribua por canal seguro.',true);}
+    catch{msg('dailyMessage','Não foi possível copiar automaticamente. Selecione e copie a senha exibida.',false);}
+  });
+  async function sair(){
+    try{await api('/auth/logout',{method:'POST',body:'{}'});}catch{}
+    usuario=null;contaAtual=null;senhaGerada='';$('login').value='';$('senha').value='';$('senhaDiaria').value='';msg('loginMessage','');show('loginCard');
+  }
+  $('logoutButton').addEventListener('click',sair);$('logoutButtonReady').addEventListener('click',sair);
+  restaurarSessao();
+})();
+</script>
+</body>
+</html>
