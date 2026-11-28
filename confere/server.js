@@ -6,6 +6,7 @@ const { criarServicoSessoes, criarMiddlewareSessao } = require('./seguranca/sess
 const { criarRouterAuth } = require('./seguranca/rotas-auth');
 const { criarServicoSenhasDiarias } = require('./seguranca/senhas-diarias');
 const { criarRouterSenhaDiaria } = require('./seguranca/rotas-senha-diaria');
+const { criarRouterAdministracao } = require('./seguranca/rotas-administracao');
 
 function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   const app = express();
@@ -21,6 +22,13 @@ function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
     sessoes,
     appOrigin: process.env.CONFERE_APP_ORIGIN,
     segredoRateLimit: process.env.CONFERE_RATE_LIMIT_SECRET
+  }));
+
+  app.use('/admin', criarRouterAdministracao({
+    express,
+    pool,
+    sessoes,
+    appOrigin: process.env.CONFERE_APP_ORIGIN
   }));
 
   app.use('/daily-password', criarRouterSenhaDiaria({
