@@ -261,15 +261,23 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
   const quantidadePorCela = new Map();
   const totaisDeclaradosPorCela = new Map();
   const totaisSemCela = [];
+  const celasInvalidas = [];
+
+  function normalizarCela(valor) {
+    if (typeof valor === 'number') {
+      return Number.isInteger(valor) && valor >= 1 && valor <= 999
+        ? String(valor).padStart(3, '0') : null;
+    }
+    const texto = limparCampo(valor);
+    if (!/^\\d{1,3}$/.test(texto)) return null;
+    const numero = Number(texto);
+    return numero >= 1 && numero <= 999 ? String(numero).padStart(3, '0') : null;
+  }
 
   for (const total of totais || []) {
-    if (total?.cela === null || total?.cela === undefined) {
-      totaisSemCela.push(total);
-      continue;
-    }
-    const cela = String(total.cela).padStart(3, '0');
-    const quantidade = Number(total.quantidade);
-    if (!Number.isInteger(quantidade) || quantidade < 0) {
+    const cela = normalizarCela(total?.cela);
+    const quantidade = Number(total?.quantidade);
+    if (!cela || !Number.isInteger(quantidade) || quantidade < 0) {
       totaisSemCela.push(total);
       continue;
     }
@@ -279,10 +287,32 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
     );
   }
 
-  for (const registro of registros || []) {
-    const cela = limparCampo(registro?.cela);
-    if (!cela) continue;
+  const registrosSemCela = [];
+  const registrosComCelaInvalida = [];
+  for (const [indice, registro] of (registros || []).entries()) {
+    const valorCela = limparCampo(registro?.cela);
+    if (!valorCela) {
+      registrosSemCela.push({
+        indice,
+        pagina: Number.isInteger(registro?.pagina) ? registro.pagina : null,
+        motivo: 'REGISTRO_SEM_CELA'
+      });
+      continue;
+    }
+    const cela = normalizarCela(valorCela);
+    if (!cela) {
+      registrosComCelaInvalida.push({
+        indice,
+        pagina: Number.isInteger(registro?.pagina) ? registro.pagina : null,
+        motivo: 'REGISTRO_COM_CELA_INVALIDA'
+      });
+      continue;
+    }
     quantidadePorCela.set(cela, (quantidadePorCela.get(cela) || 0) + 1);
+  }
+
+  for (const cela of celasIdentificadas || []) {
+    if (!normalizarCela(cela)) celasInvalidas.push(cela);
   }
 
   const divergenciasTotais = [];
@@ -297,7 +327,7 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
       });
     }
   }
-  if (totaisSemCela.length) {
+  if (totaisSemCela.length || celasInvalidas.length) {
     divergenciasTotais.push({
       cela: null,
       declarado: null,
@@ -307,7 +337,7 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
   }
 
   const celasSemTotal = new Set([
-    ...(celasIdentificadas || []).map((cela) => String(cela).padStart(3, '0')),
+    ...(celasIdentificadas || []).map(normalizarCela).filter(Boolean),
     ...quantidadePorCela.keys()
   ]);
   for (const cela of celasSemTotal) {
@@ -321,16 +351,13 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
     }
   }
 
-  const registrosSemCela = (registros || [])
-    .map((registro, indice) => ({ registro, indice }))
-    .filter(({ registro }) => !limparCampo(registro?.cela))
-    .map(({ registro, indice }) => ({
-      indice,
-      pagina: Number.isInteger(registro?.pagina) ? registro.pagina : null,
-      motivo: 'REGISTRO_SEM_CELA'
-    }));
-
-  return { divergenciasTotais, registrosSemCela, quantidadePorCela, totaisDeclaradosPorCela };
+  return {
+    divergenciasTotais,
+    registrosSemCela,
+    registrosComCelaInvalida,
+    quantidadePorCela,
+    totaisDeclaradosPorCela
+  };
 }
 
 function validarTotalGeralPavilhao(totalDeclarado, somaTotaisCelas, totalRegistros) {
@@ -572,6 +599,7 @@ async function extrairPdf(buffer) {
   const validacaoCelas = validarTotaisPorCela(totais, registrosExtraidos, celas);
   const divergenciasTotais = validacaoCelas.divergenciasTotais;
   const registrosSemCela = validacaoCelas.registrosSemCela;
+  const registrosComCelaInvalida = validacaoCelas.registrosComCelaInvalida;
   const linhasDoPdf = paginas.flatMap((pagina) =>
     pagina.linhas.map((linha) => ({ ...linha, pagina: pagina.numero }))
   );
@@ -584,11 +612,12 @@ async function extrairPdf(buffer) {
     ...duplicidades,
     ...paginasDuplicadas,
     ...registrosSemCela,
+    ...registrosComCelaInvalida,
     ...paginas.flatMap((pagina) => pagina.pendenciasEstrutura || []),
     ...extracaoTotalGeral.pendencias
   ];
-  const somaTotaisCelas = totais.reduce((soma, total) =>
-    total.cela === null || total.cela === undefined ? soma : soma + total.quantidade, 0);
+  const somaTotaisCelas = [...validacaoCelas.totaisDeclaradosPorCela.values()]
+    .reduce((soma, quantidade) => soma + quantidade, 0);
   const validacaoTotalGeral = validarTotalGeralPavilhao(
     totalPavilhaoDeclarado,
     somaTotaisCelas,
@@ -601,7 +630,7 @@ async function extrairPdf(buffer) {
     divergenciasTotais,
     pendenciasTotalGeral: [...new Map([...extracaoTotalGeral.pendencias, ...validacaoTotalGeral.pendencias].map((item) => [item.motivo, item])).values()],
     aprovado: paginasSemTexto.length === 0 && divergenciasTotais.length === 0 &&
-      registrosSemCela.length === 0 && validacaoTotalGeral.aprovado
+      registrosSemCela.length === 0 && registrosComCelaInvalida.length === 0 && validacaoTotalGeral.aprovado
   };
   return {
     nomeMotor: 'pdfjs-dist',
@@ -618,6 +647,8 @@ async function extrairPdf(buffer) {
     divergenciasTotais,
     quantidadeRegistrosSemCela: registrosSemCela.length,
     registrosSemCela,
+    quantidadeRegistrosComCelaInvalida: registrosComCelaInvalida.length,
+    registrosComCelaInvalida,
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
     quantidadeRegistrosSemProcedencia: registrosSemProcedencia.length,
     quantidadeRegistrosSemSetorTrabalho: registrosSemSetorTrabalho.length,
