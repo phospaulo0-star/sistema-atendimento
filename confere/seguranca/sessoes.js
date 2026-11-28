@@ -3,7 +3,8 @@
 const { randomBytes, createHash } = require('node:crypto');
 
 const COOKIE_NAME = 'confere_sid';
-// Prazo máximo do cookie no navegador; não representa expiração por inatividade no banco.\nconst COOKIE_MAX_AGE_MS = 400 * 24 * 60 * 60 * 1000;
+// Prazo máximo do cookie no navegador; não representa expiração por inatividade no banco.
+const COOKIE_MAX_AGE_MS = 400 * 24 * 60 * 60 * 1000;
 
 function hashToken(token) {
   return createHash('sha256').update(String(token)).digest('hex');
