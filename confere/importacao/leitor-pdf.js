@@ -36,22 +36,22 @@ function agruparItensEmLinhas(itens, toleranciaY = 2.5) {
 
 function extrairNumeroCela(texto, itens = []) {
   const valor = String(texto || '');
-  if (/TOTAL\\s+CELA/i.test(valor)) return null;
+  if (/TOTAL\s+CELA/i.test(valor)) return null;
 
   if (itens.length) {
     const itemCela = itens.find((item) =>
-      item.x < 60 && /^CELA(?:\\s*0*\\d{1,3})?$/i.test(String(item.texto || '').trim())
+      item.x < 60 && /^CELA(?:\s*0*\d{1,3})?$/i.test(String(item.texto || '').trim())
     );
     if (!itemCela) return null;
-    const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\\s*0*(\\d{1,3})$/i);
+    const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\s*0*(\d{1,3})$/i);
     if (celaNoMesmoItem) return Number(celaNoMesmoItem[1]);
     const itemNumero = itens.find((item) =>
-      item.x >= 55 && item.x <= 120 && /^\\d{1,3}$/.test(String(item.texto || '').trim())
+      item.x >= 55 && item.x <= 120 && /^\d{1,3}$/.test(String(item.texto || '').trim())
     );
     return itemNumero ? Number(itemNumero.texto) : null;
   }
 
-  const match = valor.match(/\\bCELA\\b.*?\\b0*(\\d{1,3})\\b/i);
+  const match = valor.match(/\bCELA\b.*?\b0*(\d{1,3})\b/i);
   return match ? Number(match[1]) : null;
 }
 
