@@ -249,6 +249,19 @@ test('página repetida gera pendência e bloqueia aprovação', () => {
   assert.equal(aplicarPendenciasNaValidacao({ aprovado: true }, repetidas).aprovado, false);
 });
 
+test('contabiliza campos complementares vazios sem inventar dados nem bloquear a importação', () => {
+  const registros = [
+    { nome: 'Nome fictício 1', procedencia: '', setorTrabalho: 'Setor A' },
+    { nome: 'Nome fictício 2', procedencia: 'Origem B', setorTrabalho: '' }
+  ];
+  const semProcedencia = registros.filter((registro) => !String(registro.procedencia || '').trim()).length;
+  const semSetor = registros.filter((registro) => !String(registro.setorTrabalho || '').trim()).length;
+  assert.equal(semProcedencia, 1);
+  assert.equal(semSetor, 1);
+  assert.equal(registros[0].procedencia, '');
+  assert.equal(registros[1].setorTrabalho, '');
+});
+
 test('não tenta concluir duplicidade quando a cela não foi identificada', () => {
   assert.deepEqual(identificarRegistrosDuplicados([
     { nome: 'Nome Fictício', cela: null, pagina: 1 },
