@@ -603,6 +603,25 @@ test('data de entrada impossível gera pendência e bloqueia aprovação', () =>
   assert.equal(extrairRegistrosDasLinhas(linhas, 595).length, 0);
 });
 
+test('sinaliza duas datas na coluna de entrada como ambiguidade', () => {
+  const linhas = [{
+    pagina: 7,
+    texto: 'NOME FICTICIO 18/12/2025 19/12/2025 ORIGEM SETOR',
+    itens: [
+      { texto: 'NOME FICTICIO', x: 30 },
+      { texto: '18/12/2025', x: 255 },
+      { texto: '19/12/2025', x: 280 },
+      { texto: 'ORIGEM', x: 318 },
+      { texto: 'SETOR', x: 430 }
+    ]
+  }];
+  assert.deepEqual(identificarLinhasComDataSemNome(linhas, 595), [{
+    pagina: 7,
+    motivo: 'MULTIPLAS_DATAS_ENTRADA_NA_LINHA'
+  }]);
+  assert.equal(extrairRegistrosDasLinhas(linhas, 595).length, 0);
+});
+
 test('sinaliza linha com data de entrada mas sem nome', () => {
   const linhas = [{
     pagina: 3,
