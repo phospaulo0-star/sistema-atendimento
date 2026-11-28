@@ -1,6 +1,6 @@
 # Homologação exclusiva do CONFERE no Render
 
-**Status:** plano de configuração. Nenhum serviço foi criado ou publicado por este documento.
+**Status em 28/11/2026:** serviço exclusivo criado e primeiro deploy concluído como `live`. O auto-deploy continua desligado. A aplicação ainda está em homologação técnica e não deve receber dados reais.
 
 ## Objetivo
 
@@ -12,15 +12,15 @@ Não conectar este serviço ao Render do Sistema Atendimento atual. Não configu
 
 | Campo | Valor |
 |---|---|
-| Nome sugerido | `confere-pavilhoes-homologacao` |
+| Nome | `confere-pavilhoes-homologacao` |
 | Repositório | `phospaulo0-star/sistema-atendimento` |
 | Branch | `feature/confere-pavilhoes` |
 | Root Directory | raiz do repositório |
 | Runtime | Node |
 | Build Command | `npm install` |
 | Start Command | `npm run confere:start` |
-| Health Check Path | `/health` |
-| Auto-Deploy | desativado durante a configuração inicial; habilitar somente após validar o primeiro deploy e aprovar o fluxo |
+| Health check atual | TCP padrão do Render; configurar HTTP `/health` na área Settings do serviço |
+| Auto-Deploy | `Off` (mantido desligado para exigir publicação manual) |
 
 O serviço utiliza o `package.json` da raiz, mas inicia exclusivamente `confere/server.js`. O servidor principal `servidor.js` não é iniciado.
 
@@ -39,6 +39,8 @@ Configurar no painel protegido do serviço, nunca no Git ou em mensagens:
 | `PORT` | fornecida pelo Render; o servidor já lê `PORT` como fallback |
 
 **Não configurar** `DATABASE_URL` do Sistema Atendimento no serviço CONFERE. Não reutilizar hostname, URL ou credenciais do banco principal. O pool rejeita hostname diferente do permitido e rejeita o mesmo hostname do banco principal quando `DATABASE_URL` está presente.
+
+A conexão da aplicação utiliza a role `confere_app` do Neon, limitada ao schema `confere`. Ela não é superusuário nem pode criar objetos no schema. Tem leitura, inclusão e atualização nas 25 tabelas atuais; a permissão de exclusão física foi revogada, inclusive por padrão para novas tabelas criadas pelo proprietário do schema.
 
 ## Provisionamento inicial do administrador
 
@@ -63,6 +65,16 @@ O script bloqueia a criação se já houver qualquer usuário. Não executar nov
 - Nenhuma operação do domínio é liberada enquanto não houver endpoints protegidos por autorização e validação da senha diária.
 - O serviço não tem conexão com o banco principal nem com o serviço Render principal.
 
-## Limites desta etapa
+## Estado do primeiro deploy
 
-Este arquivo não cria o serviço, não publica código, não configura variáveis, não cria o primeiro administrador e não ativa deploy automático. Essas ações dependem da conexão ao Render e da revisão do usuário. Nenhum dado de internos deve ser usado na homologação inicial.
+- Serviço Render: `confere-pavilhoes-homologacao`
+- URL: https://confere-pavilhoes-homologacao.onrender.com
+- Branch: `feature/confere-pavilhoes`
+- Primeiro deploy: `dep-dc5iqm6c6qcc7397scn0`, status final `live`
+- Commit implantado: `b9e9ef6f4ea5e13b14584a8e8960219d82d03910`
+- Build: concluído; o processo `npm install` reportou 8 vulnerabilidades (7 moderadas e 1 alta), ainda sem identificação individual dos pacotes.
+- Servidor: os logs confirmaram `CONFERE isolado ouvindo na porta 10000`.
+- Conta de administrador: ainda não criada.
+- Nenhum dado real foi carregado.
+
+O serviço foi criado como homologação técnica. Não usar com dados reais até concluir a auditoria de dependências, o teste HTTP externo, o teste de autenticação e a criação segura do administrador.
