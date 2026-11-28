@@ -35,20 +35,22 @@ Concentrar o código próprio do CONFERE DOS PAVILHÕES sem alterar o funcioname
 - As regras puras de pré-validação da importação PDF estão em `importacao/regras-aplicacao.js`.
 - A primeira camada de autorização de domínio está em `seguranca/autorizacao.js`, com testes em `seguranca/autorizacao.test.js`.
 - O contrato de autenticação, sessão e senha diária está especificado em `seguranca/CONTRATO-AUTENTICACAO-SESSAO-SENHA-DIARIA-V1.md`.
-- A migration `database/migrations/007-sessoes-persistentes.sql` cria armazenamento de sessões revogáveis sem expiração automática por inatividade; foi validada em branch temporária Neon e ainda não foi aplicada a `confere-dev`.
-- O serviço inicial de sessão e seus testes unitários estão em `seguranca/sessoes.js` e `seguranca/sessoes.test.js`; ainda precisam ser integrados às rotas HTTP e executados em ambiente de testes.
+- A migration `database/migrations/007-sessoes-persistentes.sql` foi validada em branch temporária e aplicada ao banco Neon `confere-dev`; a tabela `confere.sessoes` foi conferida após a aplicação.
+- A migration `database/migrations/008-rate-limit-login.sql` cria controle persistente de tentativas de login e foi aplicada ao banco `confere-dev`.
+- O serviço de sessão, hash de senha pessoal (`scrypt`), rotas iniciais de login/restauração/logout e servidor HTTP isolado estão em `seguranca/` e `server.js`.
+- O cookie de sessão é `HttpOnly`, `Secure`, `SameSite=Lax`, persistente e renovado durante uso autenticado; a sessão no banco não expira por inatividade. O logout revoga o token no servidor.
+- O login ainda depende de usuários cadastrados com hashes válidos e de configuração segura das variáveis de ambiente; os testes automatizados foram escritos, mas ainda não executados em runtime.
 - O plano de privilégios do banco está em `database/PLANO-PERMISSOES-RUNTIME-2026-11-26.md`.
 
-**Limite atual:** ainda não há login HTTP, gestão de sessão, validação da senha diária, endpoints, parser PDF, interface web nem serviço Render exclusivo. A camada de autorização criada é lógica de domínio e não substitui autenticação, consultas ao banco ou revalidação transacional.
+**Limite atual:** as rotas iniciais de login, restauração e logout foram implementadas, mas ainda não foram integradas a uma interface nem homologadas em um serviço Render exclusivo. Não há usuários reais cadastrados, validação da senha diária, endpoints operacionais do domínio, parser PDF ou interface web. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
 
 ## Próximas etapas
 
-1. Executar os testes Node dos módulos puros e corrigir eventuais falhas.
-2. Confirmar as decisões pendentes do contrato de senha diária e expiração de sessão.
-3. Implementar autenticação/sessões e a migration de sessões em branch Neon temporária.
-4. Preparar e testar privilégios mínimos em branch Neon temporária.
-5. Integrar o serviço de sessões a rotas HTTP de login, restauração, `/auth/me` e logout; depois implementar os testes de integração.
-6. Implementar verificação de senha pessoal e senha diária, com rate limit persistente e proteção CSRF/Origin.
-7. Implementar serviços, repositórios e endpoints do domínio.
-8. Criar parser PDF, interface própria e ambiente de homologação separado.
-9. Integrar/deploy somente após revisão de segurança e autorização expressa.
+1. Executar os testes Node dos módulos puros e das rotas, corrigindo eventuais falhas.
+2. Definir recuperação/troca da senha pessoal e contingência para indisponibilidade do Neon na virada das 08:00.
+3. Preparar e testar privilégios mínimos em branch Neon temporária.
+4. Implementar e testar o verificador da senha diária compartilhada e o bloqueio de mutações até a validação.
+5. Criar provisionamento administrativo seguro de usuários e primeiro acesso.
+6. Implementar serviços, repositórios e endpoints do domínio.
+7. Criar parser PDF, interface própria e ambiente de homologação separado.
+8. Integrar/deploy somente após revisão de segurança e autorização expressa.
