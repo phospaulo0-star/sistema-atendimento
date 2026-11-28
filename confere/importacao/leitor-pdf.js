@@ -43,6 +43,8 @@ function extrairNumeroCela(texto, itens = []) {
       item.x < 60 && /^CELA$/i.test(String(item.texto || '').trim())
     );
     if (!itemCela) return null;
+    const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\\s*0*(\\d{1,3})$/i);
+    if (celaNoMesmoItem) return Number(celaNoMesmoItem[1]);
     const itemNumero = itens.find((item) =>
       item.x >= 55 && item.x <= 120 && /^\\d{1,3}$/.test(String(item.texto || '').trim())
     );
