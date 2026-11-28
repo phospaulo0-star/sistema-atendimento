@@ -39,15 +39,15 @@ function criarServicoSenhasDiarias({ pool, agora = () => new Date() }) {
       await client.query('BEGIN');
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`confere-senha-diaria-${contaCodigo}`]);
       const janela = await client.query(
-        `WITH local AS (
+        `WITH relogio_local AS (
            SELECT (now() AT TIME ZONE 'America/Campo_Grande') AS agora_local
          ), inicio AS (
            SELECT CASE
              WHEN agora_local::time >= TIME '08:00'
-               THEN date_trunc('day', agora_local) + TIME '08:00'
-             ELSE date_trunc('day', agora_local) - INTERVAL '1 day' + TIME '08:00'
+               THEN date_trunc('day', agora_local) + INTERVAL '8 hours'
+             ELSE date_trunc('day', agora_local) - INTERVAL '16 hours'
            END AS inicio_local
-           FROM local
+           FROM relogio_local
          )
          SELECT inicio_local AT TIME ZONE 'America/Campo_Grande' AS valid_from,
                 (inicio_local + INTERVAL '1 day') AT TIME ZONE 'America/Campo_Grande' AS valid_until
