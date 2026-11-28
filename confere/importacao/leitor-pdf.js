@@ -349,7 +349,7 @@ async function extrairPdf(buffer) {
       const conteudo = await pagina.getTextContent();
       const linhas = agruparItensEmLinhas(conteudo.items).map((linha) => ({ ...linha, pagina: numero }));
       const estrutura = identificarEstruturaDaPagina(linhas, ultimaCela);
-      const registrosExtraidos = extrairRegistrosDasLinhas(linhas, pagina.view[2] - pagina.view[0], ultimaCela);
+      const larguraPagina = pagina.view[2] - pagina.view[0];
       const linhasPendentes = identificarLinhasComDataSemNome(linhas, pagina.view[2] - pagina.view[0]);
       ultimaCela = estrutura.ultimaCela;
       const texto = linhas.map((linha) => linha.texto).join('\n');
@@ -372,8 +372,7 @@ async function extrairPdf(buffer) {
         linhas,
         celasIdentificadas: estrutura.celas,
         totaisPorCela: estrutura.totais,
-        registrosExtraidos,
-        quantidadeRegistrosExtraidos: registrosExtraidos.length,
+        quantidadeRegistrosExtraidos: 0,
     quantidadeRegistrosSemProcedencia: registrosSemProcedencia.length,
     quantidadeRegistrosSemSetorTrabalho: registrosSemSetorTrabalho.length,
         linhasPendentes,
@@ -394,7 +393,13 @@ async function extrairPdf(buffer) {
     totaisPorCela.set(total.cela, (totaisPorCela.get(total.cela) || 0) + total.quantidade);
   }
   const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
-  const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
+  // Processa todas as linhas em sequência para preservar registros que continuam na página seguinte.
+  const larguraPagina = paginas[0]?.linhas?.length ? 595 : 595;
+  const registrosExtraidos = extrairRegistrosDasLinhas(paginas.flatMap((pagina) => pagina.linhas), larguraPagina);
+  for (const pagina of paginas) {
+    pagina.registrosExtraidos = registrosExtraidos.filter((registro) => registro.pagina === pagina.numero);
+    pagina.quantidadeRegistrosExtraidos = pagina.registrosExtraidos.length;
+  }
   const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);
   const registrosSemProcedencia = registrosExtraidos.filter((registro) => !limparCampo(registro.procedencia));
   const registrosSemSetorTrabalho = registrosExtraidos.filter((registro) => !limparCampo(registro.setorTrabalho));
