@@ -67,13 +67,13 @@ function criarRouterAuth({ express, pool, sessoes, appOrigin, segredoRateLimit }
 
   async function registrarFalha(chave) {
     await pool.query(
-      `INSERT INTO confere.tentativas_login
+      `INSERT INTO confere.tentativas_login AS atual
          (chave_hash, tentativas, janela_inicio, bloqueado_ate, atualizado_em)
        VALUES ($1, 1, now(), NULL, now())
        ON CONFLICT (chave_hash) DO UPDATE SET
          tentativas = CASE
-           WHEN confere.tentativas_login.janela_inicio < now() - INTERVAL '15 minutes' THEN 1
-           ELSE confere.tentativas_login.tentativas + 1
+           WHEN atual.janela_inicio < now() - INTERVAL '15 minutes' THEN 1
+           ELSE atual.tentativas + 1
          END,
          janela_inicio = CASE
            WHEN confere.tentativas_login.janela_inicio < now() - INTERVAL '15 minutes' THEN now()
