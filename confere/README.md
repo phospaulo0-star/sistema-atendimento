@@ -42,8 +42,8 @@ Concentrar o código próprio do CONFERE DOS PAVILHÕES sem alterar o funcioname
 - A primeira interface web está em `public/index.html` e `public/app.js`, servida somente pelo servidor isolado do CONFERE; inclui login pessoal, restauração da sessão, seleção de conta, validação da senha diária, geração de senha por perfis autorizados e logout manual.
 - O primeiro administrador pode ser provisionado manualmente pelo script `scripts/criar-primeiro-admin.js`, somente quando a tabela de usuários estiver vazia; a senha é fornecida por variável de ambiente e nunca é registrada.
 - A senha diária é gerada com aleatoriedade criptográfica por conta A/B/C/D/VIRTUAL e tem janela de validade calculada no PostgreSQL no fuso `America/Campo_Grande`, das 08:00 às 08:00. A validação é registrada por sessão e conta.
-- O cookie de sessão é `HttpOnly`, `Secure`, `SameSite=Lax`, persistente e renovado durante uso autenticado; a sessão no banco não expira por inatividade. O logout revoga o token no servidor.
-- O login ainda depende de usuários cadastrados com hashes válidos e de configuração segura das variáveis de ambiente; os testes automatizados foram escritos, mas ainda não executados em runtime.
+- O cookie de sessão é `HttpOnly`, `Secure`, `SameSite=Lax`, persistente por até 400 dias no navegador e renovado durante uso autenticado; esse prazo do cookie não cria expiração por inatividade no banco. O logout revoga o token no servidor.
+- O login ainda depende de usuários cadastrados com hashes válidos e de configuração segura das variáveis de ambiente. Os testes automatizados cobrem sessões, autenticação HTTP com roteadores simulados, autorização da senha diária e bloqueio de alterações sem validação; a execução dos novos testes ainda precisa de confirmação na CI.
 - O plano de privilégios do banco está em `database/PLANO-PERMISSOES-RUNTIME-2026-11-26.md`.
 
 **Limite atual:** as rotas de autenticação, administração e senha diária foram implementadas, mas ainda não foram executadas em homologação HTTP/Node nem integradas a uma interface ou serviço Render exclusivo. Não há usuários reais cadastrados. Ainda faltam testes de integração HTTP, middleware aplicado às futuras rotas de alteração do domínio, parser PDF e telas operacionais dos pavilhões. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
@@ -52,7 +52,7 @@ Concentrar o código próprio do CONFERE DOS PAVILHÕES sem alterar o funcioname
 
 1. Executar e corrigir os testes Node e a verificação de sintaxe na CI.
 2. Criar o primeiro administrador em ambiente controlado, sem inserir credenciais no repositório.
-3. Homologar login, restauração de sessão, logout, cadastro de usuários e senha diária por conta.
+3. Confirmar na CI os testes automatizados de login, restauração de sessão, logout, cadastro de usuários, senha diária e middleware de bloqueio das operações.
 4. Definir recuperação/troca da senha pessoal e contingência para indisponibilidade do Neon na virada das 08:00.
 5. Preparar e testar privilégios mínimos em branch Neon temporária.
 6. Aplicar o middleware de senha diária e autorização em cada endpoint mutável do domínio.
