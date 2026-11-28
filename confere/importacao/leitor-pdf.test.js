@@ -169,3 +169,15 @@ test('não anexa o total geral do pavilhão ao último registro', () => {
   assert.equal(registros.length, 1);
   assert.equal(registros[0].setorTrabalho, 'SETOR');
 });
+
+test('não confunde número de página com número da cela', () => {
+  const resultado = identificarEstruturaDaPagina([{
+    texto: 'CELA 2',
+    itens: [
+      { texto: 'CELA', x: 31 },
+      { texto: '2', x: 513 }
+    ]
+  }]);
+  assert.deepEqual(resultado.celas, []);
+  assert.equal(resultado.ultimaCela, null);
+});
