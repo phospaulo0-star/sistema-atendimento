@@ -1,13 +1,12 @@
 'use strict';
 
-const { createHash, createHmac } = require('node:crypto');
+const { createHmac } = require('node:crypto');
 const { verificarSenha } = require('./senhas-pessoais');
 const { COOKIE_NAME, cookieOptions, lerCookie, criarMiddlewareSessao } = require('./sessoes');
 
 const COOKIE_MAX_AGE_MS = 400 * 24 * 60 * 60 * 1000;
 const LIMITE_TENTATIVAS = 5;
 const JANELA_MS = 15 * 60 * 1000;
-const BLOQUEIO_MS = 15 * 60 * 1000;
 
 function hashChaveRateLimit(login, ip, segredo) {
   return createHmac('sha256', segredo)
@@ -76,13 +75,13 @@ function criarRouterAuth({ express, pool, sessoes, appOrigin, segredoRateLimit }
            ELSE atual.tentativas + 1
          END,
          janela_inicio = CASE
-           WHEN confere.tentativas_login.janela_inicio < now() - INTERVAL '15 minutes' THEN now()
+           WHEN atual.janela_inicio < now() - INTERVAL '15 minutes' THEN now()
            ELSE confere.tentativas_login.janela_inicio
          END,
          bloqueado_ate = CASE
            WHEN confere.tentativas_login.janela_inicio < now() - INTERVAL '15 minutes' THEN NULL
-           WHEN confere.tentativas_login.tentativas + 1 >= $2 THEN now() + INTERVAL '15 minutes'
-           ELSE confere.tentativas_login.bloqueado_ate
+           WHEN atual.tentativas + 1 >= $2 THEN now() + INTERVAL '15 minutes'
+           ELSE atual.bloqueado_ate
          END,
          atualizado_em = now()`,
       [chave, LIMITE_TENTATIVAS]
