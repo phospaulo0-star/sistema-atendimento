@@ -103,43 +103,75 @@ function criarRouterAdministracao({ express, pool, sessoes, appOrigin }) {
   });
 
   router.post('/users/:id/reset-password', origem, sessaoMiddleware, somenteAdministrador, async (req, res, next) => {
+    let client;
+    let transacaoIniciada = false;
     try {
       const senha = typeof req.body?.novaSenha === 'string' ? req.body.novaSenha : '';
       if (senha.length < 12 || senha.length > 256) {
         return res.status(400).json({ ok: false, erro: 'SENHA_FORA_DA_POLITICA' });
       }
       const hash = await gerarHashSenha(senha);
-      const r = await pool.query(
+      client = await pool.connect();
+      await client.query('BEGIN');
+      transacaoIniciada = true;
+      const r = await client.query(
         'UPDATE confere.usuarios SET senha_hash = $2, updated_at = now() WHERE id = $1 AND ativo = TRUE RETURNING id',
         [req.params.id, hash]
       );
-      if (!r.rowCount) return res.status(404).json({ ok: false, erro: 'USUARIO_NAO_ENCONTRADO' });
-      await pool.query(
+      if (!r.rowCount) {
+        await client.query('ROLLBACK');
+        transacaoIniciada = false;
+        return res.status(404).json({ ok: false, erro: 'USUARIO_NAO_ENCONTRADO' });
+      }
+      await client.query(
         `UPDATE confere.sessoes SET revogada_em = now(), motivo_revogacao = 'TROCA_SENHA_ADMIN'
          WHERE usuario_id = $1 AND revogada_em IS NULL`,
         [req.params.id]
       );
+      await client.query('COMMIT');
+      transacaoIniciada = false;
       return res.json({ ok: true, sessoesEncerradas: true });
-    } catch (error) { return next(error); }
+    } catch (error) {
+      if (client && transacaoIniciada) await client.query('ROLLBACK').catch(() => {});
+      return next(error);
+    } finally {
+      if (client) client.release();
+    }
   });
 
   router.post('/users/:id/deactivate', origem, sessaoMiddleware, somenteAdministrador, async (req, res, next) => {
+    let client;
+    let transacaoIniciada = false;
     try {
       if (req.params.id === req.auth.user.id) {
         return res.status(400).json({ ok: false, erro: 'NAO_PODE_DESATIVAR_PROPRIA_CONTA' });
       }
-      const r = await pool.query(
+      client = await pool.connect();
+      await client.query('BEGIN');
+      transacaoIniciada = true;
+      const r = await client.query(
         'UPDATE confere.usuarios SET ativo = FALSE, updated_at = now() WHERE id = $1 AND ativo = TRUE RETURNING id',
         [req.params.id]
       );
-      if (!r.rowCount) return res.status(404).json({ ok: false, erro: 'USUARIO_NAO_ENCONTRADO' });
-      await pool.query(
+      if (!r.rowCount) {
+        await client.query('ROLLBACK');
+        transacaoIniciada = false;
+        return res.status(404).json({ ok: false, erro: 'USUARIO_NAO_ENCONTRADO' });
+      }
+      await client.query(
         `UPDATE confere.sessoes SET revogada_em = now(), motivo_revogacao = 'USUARIO_DESATIVADO'
          WHERE usuario_id = $1 AND revogada_em IS NULL`,
         [req.params.id]
       );
+      await client.query('COMMIT');
+      transacaoIniciada = false;
       return res.json({ ok: true, sessoesEncerradas: true });
-    } catch (error) { return next(error); }
+    } catch (error) {
+      if (client && transacaoIniciada) await client.query('ROLLBACK').catch(() => {});
+      return next(error);
+    } finally {
+      if (client) client.release();
+    }
   });
 
   return router;
