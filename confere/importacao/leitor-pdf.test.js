@@ -143,3 +143,21 @@ test('ignora cabeçalho e rodapé ao montar continuação de registro', () => {
   assert.equal(registros[0].nome, 'NOME FICTICIO');
   assert.equal(registros[0].pagina, null);
 });
+
+test('não anexa o total geral do pavilhão ao último registro', () => {
+  const linhas = [
+    {
+      texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 },
+        { texto: 'ORIGEM', x: 318 },
+        { texto: 'SETOR', x: 430 }
+      ]
+    },
+    { texto: 'TOTAL PAVILHÃO: 400', itens: [{ texto: 'TOTAL PAVILHÃO: 400', x: 300 }] }
+  ];
+  const registros = extrairRegistrosDasLinhas(linhas, 595);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].setorTrabalho, 'SETOR');
+});
