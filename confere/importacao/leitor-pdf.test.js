@@ -48,6 +48,44 @@ test('identifica cabeçalhos de cela e totais impressos', () => {
   assert.equal(resultado.ultimaCela, 2);
 });
 
+test('mantém a cela da página anterior e associa corretamente o total na página seguinte', () => {
+  const pagina1 = identificarEstruturaDaPagina([
+    {
+      texto: 'CELA 014',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: '014', x: 66 }
+      ]
+    }
+  ]);
+  const pagina2 = identificarEstruturaDaPagina([
+    { texto: 'TOTAL CELA....: 8' }
+  ], pagina1.ultimaCela);
+  assert.equal(pagina1.ultimaCela, 14);
+  assert.deepEqual(pagina2.totais, [{ cela: 14, quantidade: 8 }]);
+  assert.equal(pagina2.ultimaCela, 14);
+});
+
+test('soma subtotais da mesma cela quando ela continua em páginas diferentes', () => {
+  const pagina1 = identificarEstruturaDaPagina([
+    { texto: 'CELA 014', itens: [
+      { texto: 'CELA', x: 31 },
+      { texto: '014', x: 66 }
+    ] },
+    { texto: 'TOTAL CELA....: 5' }
+  ]);
+  const pagina2 = identificarEstruturaDaPagina([
+    { texto: 'TOTAL CELA....: 3' }
+  ], pagina1.ultimaCela);
+  const validacao = validarTotaisPorCela(
+    [...pagina1.totais, ...pagina2.totais],
+    Array.from({ length: 8 }, () => ({ cela: '014' })),
+    [...pagina1.celas, ...pagina2.celas]
+  );
+  assert.equal(validacao.divergenciasTotais.length, 0);
+  assert.equal(validacao.quantidadePorCela.get('014'), 8);
+});
+
 test('confere totais por cela e identifica cela extraída sem total declarado', () => {
   const resultado = validarTotaisPorCela(
     [{ cela: 1, quantidade: 2 }, { cela: 2, quantidade: 1 }],
