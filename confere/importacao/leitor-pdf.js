@@ -79,6 +79,12 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
     const texto = limparCampo(linha.texto);
     if (!texto) continue;
 
+    // Cabeçalhos, rodapés e títulos repetidos não podem contaminar o registro anterior.
+    if ((Number.isFinite(linha.y) && (linha.y < 60 || linha.y > 780)) ||
+        /CONFERE|PAVILH[ÃA]O\s+[A-Z]|INTERNO\(A\)|DT\s*ENTRADA|PROCED[ÊE]NCIA|SETOR\s+TRABALHO|\bPAG\.\s*\d+/i.test(texto)) {
+      continue;
+    }
+
     const cela = texto.match(/\bCELA\s*0*(\d{1,3})(?:\s*UNICO)?\b/i);
     if (cela) {
       finalizarRegistro();
@@ -105,7 +111,7 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
         dataEntrada,
         procedencia,
         setorTrabalho,
-        pagina: linha.pagina || null,
+        pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
         revisaoObrigatoria: true
       };
       continue;
@@ -165,7 +171,7 @@ async function extrairPdf(buffer) {
     for (let numero = 1; numero <= documento.numPages; numero += 1) {
       const pagina = await documento.getPage(numero);
       const conteudo = await pagina.getTextContent();
-      const linhas = agruparItensEmLinhas(conteudo.items);
+      const linhas = agruparItensEmLinhas(conteudo.items).map((linha) => ({ ...linha, pagina: numero }));
       const estrutura = identificarEstruturaDaPagina(linhas, ultimaCela);
       const registrosExtraidos = extrairRegistrosDasLinhas(linhas, pagina.view[2] - pagina.view[0], ultimaCela);
       ultimaCela = estrutura.ultimaCela;
@@ -190,7 +196,7 @@ async function extrairPdf(buffer) {
 
   const paginasSemTexto = paginas.filter((pagina) => !pagina.possuiTexto).map((pagina) => pagina.numero);
   const celas = [...new Set(paginas.flatMap((pagina) => pagina.celasIdentificadas))].sort((a, b) => a - b);
-  const totais = paginas.flatMap((pagina) => pagina.totaisPorCela);
+  const totaisBrutos = paginas.flatMap((pagina) => pagina.totaisPorCela);\n  const totaisPorCela = new Map();\n  for (const total of totaisBrutos) {\n    if (total.cela === null) continue;\n    totaisPorCela.set(total.cela, (totaisPorCela.get(total.cela) || 0) + total.quantidade);\n  }\n  const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
   const quantidadePorCela = new Map();
   for (const registro of registrosExtraidos) {
