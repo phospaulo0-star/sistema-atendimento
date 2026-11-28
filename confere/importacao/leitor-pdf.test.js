@@ -8,6 +8,7 @@ const {
   extrairPdf,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
+  identificarRegistrosDuplicados,
   aplicarPendenciasNaValidacao
 } = require('./leitor-pdf');
 
@@ -157,6 +158,31 @@ test('continua usando a cela anterior quando o interno aparece no início da pá
   const registros = extrairRegistrosDasLinhas(linhas, 595, '023');
   assert.equal(registros.length, 1);
   assert.equal(registros[0].cela, '023');
+});
+
+test('sinaliza nomes repetidos na mesma cela sem mesclar nem excluir registros', () => {
+  const registros = [
+    { nome: 'João da Silva', cela: '007', pagina: 1 },
+    { nome: 'JOAO DA SILVA', cela: '007', pagina: 3 },
+    { nome: 'João da Silva', cela: '008', pagina: 4 },
+    { nome: 'Maria de Souza', cela: '007', pagina: 4 }
+  ];
+  const duplicidades = identificarRegistrosDuplicados(registros);
+  assert.deepEqual(duplicidades, [{
+    indices: [0, 1],
+    paginas: [1, 3],
+    motivo: 'POSSIVEL_DUPLICIDADE_NOME_E_CELA'
+  }]);
+  assert.equal(registros.length, 4);
+  assert.equal(registros[0].nome, 'João da Silva');
+  assert.equal(registros[1].nome, 'JOAO DA SILVA');
+});
+
+test('não tenta concluir duplicidade quando a cela não foi identificada', () => {
+  assert.deepEqual(identificarRegistrosDuplicados([
+    { nome: 'Nome Fictício', cela: null, pagina: 1 },
+    { nome: 'Nome Fictício', cela: null, pagina: 2 }
+  ]), []);
 });
 
 test('valida datas reais do calendário e respeita anos bissextos', () => {
