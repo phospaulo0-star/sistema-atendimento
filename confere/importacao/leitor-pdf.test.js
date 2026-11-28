@@ -701,6 +701,62 @@ test('usa as posições dos itens ao reconhecer o cabeçalho especial da primeir
   assert.equal(registros[0].cela, '001');
 });
 
+test('não associa registro à cela anterior após cabeçalho ambíguo', () => {
+  const linhas = [
+    {
+      texto: 'CELA 014',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: '014', x: 66 }
+      ]
+    },
+    {
+      texto: 'CELA 014 015',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: '014', x: 66 },
+        { texto: '015', x: 90 }
+      ]
+    },
+    {
+      texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+      pagina: 2,
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 },
+        { texto: 'ORIGEM', x: 318 },
+        { texto: 'SETOR', x: 430 }
+      ]
+    }
+  ];
+  const registros = extrairRegistrosDasLinhas(linhas, 595);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].cela, null);
+});
+
+test('limpa a cela atual após cabeçalho inválido antes de associar subtotal', () => {
+  const resultado = identificarEstruturaDaPagina([
+    {
+      texto: 'CELA 014',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: '014', x: 66 }
+      ]
+    },
+    {
+      texto: 'CELA 014 015',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: '014', x: 66 },
+        { texto: '015', x: 90 }
+      ]
+    },
+    { texto: 'TOTAL CELA: 8', pagina: 3 }
+  ]);
+  assert.equal(resultado.totais[0].cela, null);
+  assert.equal(resultado.pendenciasEstrutura[0].motivo, 'CABECALHO_CELA_AMBIGUO_OU_INVALIDO');
+});
+
 test('não transforma número de página em cela durante a extração dos registros', () => {
   const linhas = [
     {
