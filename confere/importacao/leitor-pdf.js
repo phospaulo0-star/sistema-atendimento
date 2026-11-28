@@ -127,20 +127,20 @@ function identificarLinhasComDataSemNome(linhas, larguraPagina = 595) {
         /TOTAL\s+CELA|TOTAL\s+PAVILH[ÃA]O/i.test(texto)) continue;
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
-    const itensComData = itens.filter((item) =>
-      item.x >= limites.nome && item.x < limites.data &&
-      /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(item.texto)
-    );
-    if (itensComData.length === 0) continue;
-    if (itensComData.length > 1) {
+    const ocorrenciasData = itens
+      .filter((item) => item.x >= limites.nome && item.x < limites.data)
+      .flatMap((item) => [...String(item.texto || '').matchAll(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g)]
+        .map((match) => ({ item, texto: match[0] })));
+    if (ocorrenciasData.length === 0) continue;
+    if (ocorrenciasData.length > 1) {
       pendencias.push({
         pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
         motivo: 'MULTIPLAS_DATAS_ENTRADA_NA_LINHA'
       });
       continue;
     }
-    const dataItem = itensComData[0];
-    const data = extrairDataBr(dataItem.texto);
+    const { item: dataItem, texto: textoData } = ocorrenciasData[0];
+    const data = extrairDataBr(textoData);
     const nome = limparCampo(itens
       .filter((item) => item.x < limites.nome && item !== dataItem)
       .map((item) => item.texto).join(' '));
@@ -206,23 +206,23 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
     }
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
-    const itensComData = itens.filter((item) =>
-      item.x >= limites.nome && item.x < limites.data &&
-      /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(item.texto)
-    );
-    if (itensComData.length > 1) {
+    const ocorrenciasData = itens
+      .filter((item) => item.x >= limites.nome && item.x < limites.data)
+      .flatMap((item) => [...String(item.texto || '').matchAll(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g)]
+        .map((match) => ({ item, texto: match[0] })));
+    if (ocorrenciasData.length > 1) {
       finalizarRegistro();
       continue;
     }
-    const dataItem = itensComData.find((item) => extrairDataBr(item.texto)?.valida);
-    const dataInvalida = itensComData.find((item) => !extrairDataBr(item.texto)?.valida);
+    const dataItem = ocorrenciasData.find((ocorrencia) => extrairDataBr(ocorrencia.texto)?.valida)?.item;
+    const dataInvalida = ocorrenciasData.find((ocorrencia) => !extrairDataBr(ocorrencia.texto)?.valida);
     if (dataInvalida) {
       finalizarRegistro();
       continue;
     }
     if (dataItem) {
       finalizarRegistro();
-      const dataEntrada = extrairDataBr(dataItem.texto).texto;
+      const dataEntrada = extrairDataBr(ocorrenciasData[0].texto).texto;
       const nome = itens.filter((item) => item.x < limites.nome && item !== dataItem).map((item) => item.texto).join(' ');
       const procedencia = itens.filter((item) => item.x >= limites.data && item.x < limites.procedencia && item !== dataItem).map((item) => item.texto).join(' ');
       const setorTrabalho = itens.filter((item) => item.x >= limites.procedencia).map((item) => item.texto).join(' ');
