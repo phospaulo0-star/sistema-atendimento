@@ -66,9 +66,13 @@ function criarServicoSessoes({ pool, agora = () => new Date() }) {
       `SELECT s.id AS sessao_id, u.id, u.login, u.nome_exibicao,
               u.perfil, u.ativo,
               COALESCE(
-                jsonb_agg(a.id::text) FILTER (WHERE a.id IS NOT NULL),
+                jsonb_agg(DISTINCT a.id::text) FILTER (WHERE a.id IS NOT NULL),
                 '[]'::jsonb
-              ) AS areas
+              ) AS areas,
+              COALESCE(
+                jsonb_agg(DISTINCT a.conta_codigo) FILTER (WHERE a.conta_codigo IS NOT NULL),
+                '[]'::jsonb
+              ) AS contas
        FROM confere.sessoes s
        JOIN confere.usuarios u ON u.id = s.usuario_id
        LEFT JOIN confere.usuario_areas ua ON ua.usuario_id = u.id
@@ -102,7 +106,8 @@ function criarServicoSessoes({ pool, agora = () => new Date() }) {
         nome_exibicao: row.nome_exibicao,
         perfil: row.perfil,
         ativo: row.ativo,
-        areas: row.areas
+        areas: row.areas,
+        contas: row.contas
       }
     };
   }
