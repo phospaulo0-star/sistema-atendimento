@@ -49,7 +49,7 @@ function identificarEstruturaDaPagina(linhas) {
 
 
 function limparCampo(valor) {
-  return String(valor || '').replace(/\\s+/g, ' ').trim();
+  return String(valor || '').replace(/\s+/g, ' ').trim();
 }
 
 function extrairRegistrosDasLinhas(linhas, larguraPagina = 595) {
@@ -75,23 +75,23 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595) {
     const texto = limparCampo(linha.texto);
     if (!texto) continue;
 
-    const cela = texto.match(/\\bCELA\\s*0*(\\d{1,3})(?:\\s*UNICO)?\\b/i);
+    const cela = texto.match(/\bCELA\s*0*(\d{1,3})(?:\s*UNICO)?\b/i);
     if (cela) {
       finalizarRegistro();
       celaAtual = String(Number(cela[1])).padStart(3, '0');
       continue;
     }
 
-    if (/TOTAL\\s+CELA/i.test(texto) || /Interno\\(a\\)|Dt Entrada|Procedência|Setor Trabalho/i.test(texto)) {
+    if (/TOTAL\s+CELA/i.test(texto) || /Interno\(a\)|Dt Entrada|Procedência|Setor Trabalho/i.test(texto)) {
       finalizarRegistro();
       continue;
     }
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
-    const dataItem = itens.find((item) => /\\b\\d{2}\\/\\d{2}\\/\\d{4}\\b/.test(item.texto));
+    const dataItem = itens.find((item) => /\b\d{2}\/\d{2}\/\d{4}\b/.test(item.texto));
     if (dataItem) {
       finalizarRegistro();
-      const dataEntrada = dataItem.texto.match(/\\b\\d{2}\\/\\d{2}\\/\\d{4}\\b/)[0];
+      const dataEntrada = dataItem.texto.match(/\b\d{2}\/\d{2}\/\d{4}\b/)[0];
       const nome = itens.filter((item) => item.x < limites.nome && item !== dataItem).map((item) => item.texto).join(' ');
       const procedencia = itens.filter((item) => item.x >= limites.data && item.x < limites.procedencia && item !== dataItem).map((item) => item.texto).join(' ');
       const setorTrabalho = itens.filter((item) => item.x >= limites.procedencia).map((item) => item.texto).join(' ');
@@ -200,5 +200,6 @@ module.exports = {
   MAX_PDF_PAGES,
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
+  extrairRegistrosDasLinhas,
   extrairPdf
 };
