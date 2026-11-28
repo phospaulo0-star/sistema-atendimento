@@ -171,29 +171,53 @@ test('não anexa o total geral do pavilhão ao último registro', () => {
 });
 
 test('usa as posições dos itens ao reconhecer o cabeçalho especial da primeira cela', () => {
-  const linhas = [{
-    texto: 'CELA SOLARIO 001 UNICO',
-    itens: [
-      { texto: 'CELA', x: 31 },
-      { texto: 'SOLARIO', x: 34 },
-      { texto: '001', x: 66 },
-      { texto: 'UNICO', x: 82 }
-    ]
-  }];
+  const linhas = [
+    {
+      texto: 'CELA SOLARIO 001 UNICO',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: 'SOLARIO', x: 34 },
+        { texto: '001', x: 66 },
+        { texto: 'UNICO', x: 82 }
+      ]
+    },
+    {
+      texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 },
+        { texto: 'ORIGEM', x: 318 },
+        { texto: 'SETOR', x: 430 }
+      ]
+    }
+  ];
   const registros = extrairRegistrosDasLinhas(linhas, 595);
-  assert.deepEqual(registros, []);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].cela, '001');
 });
 
 test('não transforma número de página em cela durante a extração dos registros', () => {
-  const linhas = [{
-    texto: 'CELA 2',
-    itens: [
-      { texto: 'CELA', x: 31 },
-      { texto: '2', x: 513 }
-    ]
-  }];
+  const linhas = [
+    {
+      texto: 'CELA 2',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: '2', x: 513 }
+      ]
+    },
+    {
+      texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 },
+        { texto: 'ORIGEM', x: 318 },
+        { texto: 'SETOR', x: 430 }
+      ]
+    }
+  ];
   const registros = extrairRegistrosDasLinhas(linhas, 595);
-  assert.deepEqual(registros, []);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].cela, null);
 });
 
 test('não confunde número de página com número da cela', () => {
