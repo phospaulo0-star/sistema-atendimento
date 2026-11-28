@@ -1,0 +1,13 @@
+{
+  "name": "confere-pavilhoes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dependências isoladas do módulo CONFERE DOS PAVILHÕES",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "pg": "8.16.3"
+  }
+}
