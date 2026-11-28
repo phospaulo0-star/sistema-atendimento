@@ -6,6 +6,7 @@ const {
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
   validarTotaisPorCela,
+  validarTotalGeralPavilhao,
   extrairPdf,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
