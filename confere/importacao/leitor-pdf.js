@@ -374,6 +374,8 @@ async function extrairPdf(buffer) {
         totaisPorCela: estrutura.totais,
         registrosExtraidos,
         quantidadeRegistrosExtraidos: registrosExtraidos.length,
+    quantidadeRegistrosSemProcedencia: registrosSemProcedencia.length,
+    quantidadeRegistrosSemSetorTrabalho: registrosSemSetorTrabalho.length,
         linhasPendentes,
         possuiTexto: texto.trim().length > 0
       });
@@ -394,6 +396,8 @@ async function extrairPdf(buffer) {
   const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
   const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);
+  const registrosSemProcedencia = registrosExtraidos.filter((registro) => !limparCampo(registro.procedencia));
+  const registrosSemSetorTrabalho = registrosExtraidos.filter((registro) => !limparCampo(registro.setorTrabalho));
   const pendenciasSequenciaPaginas = identificarSequenciaPaginas(paginas);
   const paginasSemTextoUtil = identificarPaginasSemTextoUtil(paginas);
   const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
