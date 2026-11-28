@@ -77,6 +77,7 @@ test('mantém cela corrente e anexa continuação de setor em linha seguinte', (
     { texto: 'CELA 007', itens: [{ texto: 'CELA 007', x: 30 }] },
     {
       texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+      pagina: 4,
       itens: [
         { texto: 'NOME FICTICIO', x: 30 },
         { texto: '18/12/2025', x: 255 },
@@ -90,6 +91,7 @@ test('mantém cela corrente e anexa continuação de setor em linha seguinte', (
   const registros = extrairRegistrosDasLinhas(linhas, 595);
   assert.equal(registros.length, 1);
   assert.equal(registros[0].cela, '007');
+  assert.equal(registros[0].pagina, 4);
   assert.equal(registros[0].setorTrabalho, 'SETOR CONTINUAÇÃO DO SETOR');
 });
 
