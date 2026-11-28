@@ -36,40 +36,59 @@ function agruparItensEmLinhas(itens, toleranciaY = 2.5) {
 
 function extrairNumeroCela(texto, itens = []) {
   const valor = String(texto || '');
-  if (/TOTAL\s+CELA/i.test(valor)) return null;
+  if (/TOTAL\\s+CELA/i.test(valor)) return null;
 
   if (itens.length) {
     const itemCela = itens.find((item) =>
-      item.x < 60 && /^CELA(?:\s*0*\d{1,3})?$/i.test(String(item.texto || '').trim())
+      item.x < 60 && /^CELA(?:\\s*0*\\d{1,3})?$/i.test(String(item.texto || '').trim())
     );
     if (!itemCela) return null;
-    const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\s*0*(\d{1,3})$/i);
-    if (celaNoMesmoItem) return Number(celaNoMesmoItem[1]);
-    const itemNumero = itens.find((item) =>
-      item.x >= 55 && item.x <= 120 && /^\d{1,3}$/.test(String(item.texto || '').trim())
+    const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\\s*0*(\\d{1,3})$/i);
+    if (celaNoMesmoItem) {
+      const numero = Number(celaNoMesmoItem[1]);
+      return numero > 0 ? numero : Number.NaN;
+    }
+    const candidatos = itens.filter((item) =>
+      item.x >= 55 && item.x <= 120 && /^\\d{1,3}$/.test(String(item.texto || '').trim())
     );
-    return itemNumero ? Number(itemNumero.texto) : null;
+    const numeros = [...new Set(candidatos.map((item) => Number(item.texto)))];
+    if (numeros.length !== 1 || numeros[0] < 1) return Number.NaN;
+    return numeros[0];
   }
 
-  const match = valor.match(/\bCELA\b.*?\b0*(\d{1,3})\b/i);
-  return match ? Number(match[1]) : null;
+  const match = valor.match(/\\bCELA\\b.*?\\b0*(\\d{1,3})\\b/i);
+  if (!match) return null;
+  const numero = Number(match[1]);
+  return numero > 0 ? numero : Number.NaN;
 }
 
 function identificarEstruturaDaPagina(linhas, celaInicial = null) {
   const celas = [];
   const totais = [];
+  const pendenciasEstrutura = [];
   let celaAtual = celaInicial;
   for (const linha of linhas) {
     const texto = linha.texto || '';
     const numeroCela = extrairNumeroCela(texto, linha.itens);
-    if (numeroCela !== null) {
+    if (Number.isNaN(numeroCela)) {
+      pendenciasEstrutura.push({
+        pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
+        motivo: 'CABECALHO_CELA_AMBIGUO_OU_INVALIDO'
+      });
+    } else if (numeroCela !== null) {
       celaAtual = numeroCela;
       celas.push(celaAtual);
     }
-    const matchTotal = texto.match(/TOTAL\s+CELA\s*\.*\s*:?\s*(\d+)/i);
-    if (matchTotal) totais.push({ cela: celaAtual, quantidade: Number(matchTotal[1]) });
+    const matchTotal = texto.match(/TOTAL\\s+CELA\\s*\\.*\\s*:?\\s*(\\d+)/i);
+    if (matchTotal) {
+      totais.push({
+        cela: celaAtual,
+        quantidade: Number(matchTotal[1]),
+        pagina: Number.isInteger(linha.pagina) ? linha.pagina : null
+      });
+    }
   }
-  return { celas, totais, ultimaCela: celaAtual };
+  return { celas, totais, ultimaCela: celaAtual, pendenciasEstrutura };
 }
 
 
@@ -488,6 +507,7 @@ async function extrairPdf(buffer) {
         linhas,
         celasIdentificadas: estrutura.celas,
         totaisPorCela: estrutura.totais,
+        pendenciasEstrutura: estrutura.pendenciasEstrutura,
         quantidadeRegistrosExtraidos: 0,
         linhasPendentes,
         possuiTexto: texto.trim().length > 0
@@ -536,6 +556,7 @@ async function extrairPdf(buffer) {
     ...duplicidades,
     ...paginasDuplicadas,
     ...registrosSemCela,
+    ...paginas.flatMap((pagina) => pagina.pendenciasEstrutura || []),
     ...extracaoTotalGeral.pendencias
   ];
   const somaTotaisCelas = totais.reduce((soma, total) => soma + total.quantidade, 0);
@@ -562,6 +583,7 @@ async function extrairPdf(buffer) {
     quantidadePaginasSemTextoUtil: paginasSemTextoUtil.length,
     paginasSemTextoUtil: paginasSemTextoUtil.map((item) => item.pagina),
     pendenciasSequenciaPaginas,
+    pendenciasEstrutura: paginas.flatMap((pagina) => pagina.pendenciasEstrutura || []),
     celasIdentificadas: celas,
     totaisDeclaradosPorCela: totais,
     divergenciasTotais,
