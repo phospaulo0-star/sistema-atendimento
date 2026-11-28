@@ -38,17 +38,18 @@ function extrairNumeroCela(texto, itens = []) {
   const valor = String(texto || '');
   if (/TOTAL\\s+CELA/i.test(valor)) return null;
 
-  const itemCela = (itens || []).find((item) =>
-    item.x < 60 && /^CELA$/i.test(String(item.texto || '').trim())
-  );
-  if (itemCela) {
+  if (itens.length) {
+    const itemCela = itens.find((item) =>
+      item.x < 60 && /^CELA$/i.test(String(item.texto || '').trim())
+    );
+    if (!itemCela) return null;
     const itemNumero = itens.find((item) =>
       item.x >= 55 && item.x <= 120 && /^\\d{1,3}$/.test(String(item.texto || '').trim())
     );
-    if (itemNumero) return Number(itemNumero.texto);
+    return itemNumero ? Number(itemNumero.texto) : null;
   }
 
-  const match = valor.match(/\\bCELA\\s*0*(\\d{1,3})(?:\\s*UNICO)?\\b/i);
+  const match = valor.match(/\\bCELA\\b.*?\\b0*(\\d{1,3})\\b/i);
   return match ? Number(match[1]) : null;
 }
 
