@@ -71,6 +71,7 @@ function identificarEstruturaDaPagina(linhas, celaInicial = null) {
     const texto = linha.texto || '';
     const numeroCela = extrairNumeroCela(texto, linha.itens);
     if (Number.isNaN(numeroCela)) {
+      celaAtual = null;
       pendenciasEstrutura.push({
         pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
         motivo: 'CABECALHO_CELA_AMBIGUO_OU_INVALIDO'
@@ -181,6 +182,11 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
     }
 
     const numeroCela = extrairNumeroCela(texto, linha.itens);
+    if (Number.isNaN(numeroCela)) {
+      finalizarRegistro();
+      celaAtual = null;
+      continue;
+    }
     if (numeroCela !== null) {
       finalizarRegistro();
       celaAtual = String(numeroCela).padStart(3, '0');
