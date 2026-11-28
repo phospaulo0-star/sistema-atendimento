@@ -1,0 +1,44 @@
+'use strict';
+
+const express = require('express');
+const { getConferePool } = require('./database/pool');
+const { criarServicoSessoes, criarMiddlewareSessao } = require('./seguranca/sessoes');
+const { criarRouterAuth } = require('./seguranca/rotas-auth');
+
+function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '20kb', strict: true }));
+
+  const sessoes = criarServicoSessoes({ pool });
+  app.use('/auth', criarRouterAuth({
+    express,
+    pool,
+    sessoes,
+    appOrigin: process.env.CONFERE_APP_ORIGIN,
+    segredoRateLimit: process.env.CONFERE_RATE_LIMIT_SECRET
+  }));
+
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true, modulo: 'CONFERE', autenticacao: 'isolada' });
+  });
+
+  app.use((error, _req, res, _next) => {
+    // Não devolver SQL, stack trace, parâmetros, credenciais ou tokens ao cliente.
+    console.error('[CONFERE][HTTP] Falha interna:', error?.message || 'erro desconhecido');
+    res.status(500).json({ ok: false, erro: 'ERRO_INTERNO' });
+  });
+
+  return app;
+}
+
+if (require.main === module) {
+  const porta = Number(process.env.CONFERE_PORT || process.env.PORT || 3100);
+  const app = criarAplicacaoConfere();
+  app.listen(porta, '0.0.0.0', () => {
+    console.log(`CONFERE isolado ouvindo na porta ${porta}`);
+  });
+}
+
+module.exports = { criarAplicacaoConfere };
