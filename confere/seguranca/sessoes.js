@@ -92,11 +92,11 @@ function criarServicoSessoes({ pool, agora = () => new Date() }) {
     // Atualiza a telemetria no máximo a cada cinco minutos; isso NÃO expira a sessão.
     await pool.query(
       `UPDATE confere.sessoes
-       SET ultimo_uso_em = $2
+       SET ultimo_uso_em = now()
        WHERE id = $1
-         AND ultimo_uso_em < $2 - INTERVAL '5 minutes'
+         AND ultimo_uso_em < (now() - INTERVAL '5 minutes')
          AND revogada_em IS NULL`,
-      [row.sessao_id, agora()]
+      [row.sessao_id]
     );
 
     return {
