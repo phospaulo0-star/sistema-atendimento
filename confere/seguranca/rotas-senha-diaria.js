@@ -27,6 +27,22 @@ function criarRouterSenhaDiaria({ express, pool, sessoes, servico, appOrigin }) 
     return next();
   }
 
+  router.get('/status', sessaoMiddleware, autenticado, async (req, res, next) => {
+    try {
+      const contaCodigo = String(req.query?.contaCodigo || '');
+      if (!podeOperarConta(req.auth.user, contaCodigo)) {
+        return res.status(403).json({ ok: false, erro: 'SEM_ACESSO_A_CONTA' });
+      }
+      const validada = await servico.exigirValidacao({
+        sessaoId: req.auth.sessionId,
+        contaCodigo
+      });
+      return res.json({ ok: true, contaCodigo, validada });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
   router.post('/generate', origem, sessaoMiddleware, autenticado, async (req, res, next) => {
     try {
       const usuario = req.auth.user;
