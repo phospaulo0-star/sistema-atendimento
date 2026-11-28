@@ -119,7 +119,11 @@ A autorização de geração/distribuição e o uso de uma única senha diária 
 - Implementado em `seguranca/sessoes.js`: token aleatório, armazenamento apenas do hash, validação em cada requisição e revogação explícita.
 - Implementado em `seguranca/senhas-pessoais.js`: hash scrypt com salt individual e comparação em tempo constante.
 - Implementado em `seguranca/rotas-auth.js`: `POST /auth/login`, `GET /auth/me` e `POST /auth/logout`, validação de Origin e rate limit persistente por login/IP.
+- Implementado em `seguranca/rotas-administracao.js`: listagem, cadastro, redefinição de senha e desativação de usuários, restritos ao perfil ADMINISTRADOR.
+- Implementado em `seguranca/senhas-diarias.js` e `rotas-senha-diaria.js`: geração por ADMINISTRADOR/CHEFE/AUXILIAR, validação por conta e sessão e middleware para proteger futuras rotas mutáveis.
+- A janela da senha diária é calculada pelo PostgreSQL no fuso `America/Campo_Grande`, das 08:00 às 08:00; a expressão foi executada em consulta de leitura no Neon e retornou a janela esperada.
+- Implementado `scripts/criar-primeiro-admin.js`: bootstrap manual permitido somente com a tabela de usuários vazia; credenciais são recebidas por variáveis de ambiente e não são registradas.
 - Implementado em `server.js`: servidor HTTP isolado do servidor principal.
 - Cookie persistente `HttpOnly`, `Secure`, `SameSite=Lax`, renovado durante o uso autenticado. O navegador pode aplicar limite próprio de duração do cookie; o cookie é renovado em cada consulta autenticada para manter a sessão ao longo do uso.
-- `GET /auth/me` informa que a senha diária ainda é necessária e mantém mutações bloqueadas. O verificador da senha diária e as rotas operacionais ainda não foram implementados.
-- Os testes foram escritos, mas ainda não foram executados em runtime. Nenhum usuário real foi criado e o servidor não foi publicado.
+- `GET /auth/me` informa que a senha diária ainda é necessária; a rota `POST /daily-password/validate` registra validação por sessão/conta. O middleware para as rotas mutáveis está pronto, mas precisa ser aplicado em cada endpoint operacional à medida que o domínio for implementado.
+- Os testes foram escritos e a CI foi configurada, mas ainda não há confirmação de execução bem-sucedida em runtime. Nenhum usuário real foi criado e o servidor não foi publicado.
