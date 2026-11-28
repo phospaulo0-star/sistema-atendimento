@@ -549,7 +549,7 @@ async function extrairPdf(buffer) {
     totalExtraido: registrosExtraidos.length,
     somaTotaisCelas,
     divergenciasTotais,
-    pendenciasTotalGeral: [...extracaoTotalGeral.pendencias, ...validacaoTotalGeral.pendencias],
+    pendenciasTotalGeral: [...new Map([...extracaoTotalGeral.pendencias, ...validacaoTotalGeral.pendencias].map((item) => [item.motivo, item])).values()],
     aprovado: paginasSemTexto.length === 0 && divergenciasTotais.length === 0 &&
       registrosSemCela.length === 0 && validacaoTotalGeral.aprovado
   };
