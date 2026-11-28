@@ -36,27 +36,27 @@ function agruparItensEmLinhas(itens, toleranciaY = 2.5) {
 
 function extrairNumeroCela(texto, itens = []) {
   const valor = String(texto || '');
-  if (/TOTAL\\s+CELA/i.test(valor)) return null;
+  if (/TOTAL\s+CELA/i.test(valor)) return null;
 
   if (itens.length) {
     const itemCela = itens.find((item) =>
-      item.x < 60 && /^CELA(?:\\s*0*\\d{1,3})?$/i.test(String(item.texto || '').trim())
+      item.x < 60 && /^CELA(?:\s*0*\d{1,3})?$/i.test(String(item.texto || '').trim())
     );
     if (!itemCela) return null;
-    const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\\s*0*(\\d{1,3})$/i);
+    const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\s*0*(\d{1,3})$/i);
     if (celaNoMesmoItem) {
       const numero = Number(celaNoMesmoItem[1]);
       return numero > 0 ? numero : Number.NaN;
     }
     const candidatos = itens.filter((item) =>
-      item.x >= 55 && item.x <= 120 && /^\\d{1,3}$/.test(String(item.texto || '').trim())
+      item.x >= 55 && item.x <= 120 && /^\d{1,3}$/.test(String(item.texto || '').trim())
     );
     const numeros = [...new Set(candidatos.map((item) => Number(item.texto)))];
     if (numeros.length !== 1 || numeros[0] < 1) return Number.NaN;
     return numeros[0];
   }
 
-  const match = valor.match(/\\bCELA\\b.*?\\b0*(\\d{1,3})\\b/i);
+  const match = valor.match(/\bCELA\b.*?\b0*(\d{1,3})\b/i);
   if (!match) return null;
   const numero = Number(match[1]);
   return numero > 0 ? numero : Number.NaN;
@@ -79,7 +79,7 @@ function identificarEstruturaDaPagina(linhas, celaInicial = null) {
       celaAtual = numeroCela;
       celas.push(celaAtual);
     }
-    const matchTotal = texto.match(/TOTAL\\s+CELA\\s*\\.*\\s*:?\\s*(\\d+)/i);
+    const matchTotal = texto.match(/TOTAL\s+CELA\s*\.*\s*:?\s*(\d+)/i);
     if (matchTotal) {
       totais.push({ cela: celaAtual, quantidade: Number(matchTotal[1]) });
     }
