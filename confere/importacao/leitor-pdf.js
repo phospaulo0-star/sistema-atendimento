@@ -365,6 +365,7 @@ async function extrairPdf(buffer) {
         .trim();
       paginas.push({
         numero,
+        larguraPagina,
         quantidadeCaracteres: texto.length,
         hashTexto: crypto.createHash('sha256').update(textoCorpoParaHash, 'utf8').digest('hex'),
         textoExtraido: texto,
@@ -394,7 +395,7 @@ async function extrairPdf(buffer) {
   }
   const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   // Processa todas as linhas em sequência para preservar registros que continuam na página seguinte.
-  const larguraPagina = paginas[0]?.linhas?.length ? 595 : 595;
+  const larguraPagina = paginas[0]?.larguraPagina || 595;
   const registrosExtraidos = extrairRegistrosDasLinhas(paginas.flatMap((pagina) => pagina.linhas), larguraPagina);
   for (const pagina of paginas) {
     pagina.registrosExtraidos = registrosExtraidos.filter((registro) => registro.pagina === pagina.numero);
