@@ -276,7 +276,11 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
 
   for (const total of totais || []) {
     const cela = normalizarCela(total?.cela);
-    const quantidade = Number(total?.quantidade);
+    const valorQuantidade = total?.quantidade;
+    const quantidade = typeof valorQuantidade === 'number'
+      ? valorQuantidade
+      : typeof valorQuantidade === 'string' && valorQuantidade.trim() !== ''
+        ? Number(valorQuantidade) : Number.NaN;
     if (!cela || !Number.isInteger(quantidade) || quantidade < 0) {
       totaisSemCela.push(total);
       continue;
