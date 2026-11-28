@@ -77,6 +77,18 @@ function limparCampo(valor) {
   return String(valor || '').replace(/\s+/g, ' ').trim();
 }
 
+function extrairDataBr(texto) {
+  const match = String(texto || '').match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+  if (!match) return null;
+  const dia = Number(match[1]);
+  const mes = Number(match[2]);
+  const ano = Number(match[3]);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  const valida = ano >= 1 && data.getUTCFullYear() === ano &&
+    data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia;
+  return { texto: match[0], valida };
+}
+
 function identificarLinhasComDataSemNome(linhas, larguraPagina = 595) {
   const limites = {
     nome: larguraPagina * 0.42,
@@ -94,14 +106,20 @@ function identificarLinhasComDataSemNome(linhas, larguraPagina = 595) {
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
     const dataItem = itens.find((item) =>
       item.x >= limites.nome && item.x < limites.data &&
-      /\b\d{2}\/\d{2}\/\d{4}\b/.test(item.texto)
+      /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(item.texto)
     );
     if (!dataItem) continue;
 
+    const data = extrairDataBr(dataItem.texto);
     const nome = limparCampo(itens
       .filter((item) => item.x < limites.nome && item !== dataItem)
       .map((item) => item.texto).join(' '));
-    if (!nome) {
+    if (!data?.valida) {
+      pendencias.push({
+        pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
+        motivo: 'DATA_ENTRADA_INVALIDA'
+      });
+    } else if (!nome) {
       pendencias.push({
         pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
         motivo: 'DATA_DE_ENTRADA_SEM_NOME'
@@ -153,10 +171,16 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
     }
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
-    const dataItem = itens.find((item) => item.x >= limites.nome && item.x < limites.data && /\b\d{2}\/\d{2}\/\d{4}\b/.test(item.texto));
+    const dataItem = itens.find((item) => item.x >= limites.nome && item.x < limites.data && extrairDataBr(item.texto)?.valida);
+    const dataInvalida = itens.find((item) => item.x >= limites.nome && item.x < limites.data &&
+      /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(item.texto) && !extrairDataBr(item.texto)?.valida);
+    if (dataInvalida) {
+      finalizarRegistro();
+      continue;
+    }
     if (dataItem) {
       finalizarRegistro();
-      const dataEntrada = dataItem.texto.match(/\b\d{2}\/\d{2}\/\d{4}\b/)[0];
+      const dataEntrada = extrairDataBr(dataItem.texto).texto;
       const nome = itens.filter((item) => item.x < limites.nome && item !== dataItem).map((item) => item.texto).join(' ');
       const procedencia = itens.filter((item) => item.x >= limites.data && item.x < limites.procedencia && item !== dataItem).map((item) => item.texto).join(' ');
       const setorTrabalho = itens.filter((item) => item.x >= limites.procedencia).map((item) => item.texto).join(' ');
@@ -318,6 +342,7 @@ module.exports = {
   identificarEstruturaDaPagina,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
+  extrairDataBr,
   aplicarPendenciasNaValidacao,
   extrairPdf
 };
