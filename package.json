@@ -5,7 +5,10 @@
   "description": "Sistema de Atendimento CPAIG - autenticação, painel administrativo e persistência PostgreSQL",
   "scripts": {
     "start": "node servidor.js",
-    "check": "node --check servidor.js"
+    "check": "node --check servidor.js",
+    "confere:start": "node confere/server.js",
+    "confere:bootstrap-admin": "node confere/scripts/criar-primeiro-admin.js",
+    "confere:test": "node --test confere/seguranca/*.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",
