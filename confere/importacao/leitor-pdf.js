@@ -219,9 +219,25 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
 
 function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
   const quantidadePorCela = new Map();
-  const celasDeclaradas = new Set((totais || [])
-    .filter((total) => total?.cela !== null && total?.cela !== undefined)
-    .map((total) => String(total.cela).padStart(3, '0')));
+  const totaisDeclaradosPorCela = new Map();
+  const totaisSemCela = [];
+
+  for (const total of totais || []) {
+    if (total?.cela === null || total?.cela === undefined) {
+      totaisSemCela.push(total);
+      continue;
+    }
+    const cela = String(total.cela).padStart(3, '0');
+    const quantidade = Number(total.quantidade);
+    if (!Number.isInteger(quantidade) || quantidade < 0) {
+      totaisSemCela.push(total);
+      continue;
+    }
+    totaisDeclaradosPorCela.set(
+      cela,
+      (totaisDeclaradosPorCela.get(cela) || 0) + quantidade
+    );
+  }
 
   for (const registro of registros || []) {
     const cela = limparCampo(registro?.cela);
@@ -229,21 +245,33 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
     quantidadePorCela.set(cela, (quantidadePorCela.get(cela) || 0) + 1);
   }
 
-  const divergenciasTotais = (totais || []).filter((total) =>
-    total.cela === null || (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0) !== total.quantidade
-  ).map((total) => ({
-    cela: total.cela === null ? null : String(total.cela).padStart(3, '0'),
-    declarado: total.quantidade,
-    extraido: total.cela === null ? null : (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0),
-    motivo: 'DIVERGENCIA_TOTAL_CELA'
-  }));
+  const divergenciasTotais = [];
+  for (const [cela, declarado] of totaisDeclaradosPorCela) {
+    const extraido = quantidadePorCela.get(cela) || 0;
+    if (extraido !== declarado) {
+      divergenciasTotais.push({
+        cela,
+        declarado,
+        extraido,
+        motivo: 'DIVERGENCIA_TOTAL_CELA'
+      });
+    }
+  }
+  if (totaisSemCela.length) {
+    divergenciasTotais.push({
+      cela: null,
+      declarado: null,
+      extraido: null,
+      motivo: 'TOTAL_CELA_INVALIDO_OU_SEM_IDENTIFICACAO'
+    });
+  }
 
   const celasSemTotal = new Set([
     ...(celasIdentificadas || []).map((cela) => String(cela).padStart(3, '0')),
     ...quantidadePorCela.keys()
   ]);
   for (const cela of celasSemTotal) {
-    if (!celasDeclaradas.has(cela)) {
+    if (!totaisDeclaradosPorCela.has(cela)) {
       divergenciasTotais.push({
         cela,
         declarado: null,
@@ -262,37 +290,7 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
       motivo: 'REGISTRO_SEM_CELA'
     }));
 
-  return { divergenciasTotais, registrosSemCela, quantidadePorCela };
-}
-
-function validarTotalGeralPavilhao(totalDeclarado, somaTotaisCelas, totalRegistros) {
-  const pendencias = [];
-  if (!Number.isInteger(totalDeclarado) || totalDeclarado < 0) {
-    pendencias.push({
-      motivo: 'TOTAL_PAVILHAO_NAO_INFORMADO',
-      declarado: null,
-      somaTotaisCelas,
-      totalRegistros
-    });
-    return { aprovado: false, pendencias };
-  }
-  if (somaTotaisCelas !== totalDeclarado) {
-    pendencias.push({
-      motivo: 'SOMA_CELAS_DIVERGENTE_TOTAL_PAVILHAO',
-      declarado: totalDeclarado,
-      somaTotaisCelas,
-      totalRegistros
-    });
-  }
-  if (totalRegistros !== totalDeclarado) {
-    pendencias.push({
-      motivo: 'QUANTIDADE_REGISTROS_DIVERGENTE_TOTAL_PAVILHAO',
-      declarado: totalDeclarado,
-      somaTotaisCelas,
-      totalRegistros
-    });
-  }
-  return { aprovado: pendencias.length === 0, pendencias };
+  return { divergenciasTotais, registrosSemCela, quantidadePorCela, totaisDeclaradosPorCela };
 }
 
 function identificarRegistrosDuplicados(registros) {
