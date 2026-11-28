@@ -198,6 +198,23 @@ test('sinaliza total de cela sem identificação válida', () => {
   }]);
 });
 
+test('mantém subtotal sem cela para revisão sem somá-lo ao total identificado', () => {
+  const resultado = validarTotaisPorCela(
+    [
+      { cela: 1, quantidade: 2 },
+      { cela: null, quantidade: 5 }
+    ],
+    [
+      { cela: '001' },
+      { cela: '001' }
+    ],
+    [1]
+  );
+  assert.equal(resultado.totaisDeclaradosPorCela.get('001'), 2);
+  assert.equal(resultado.divergenciasTotais.length, 1);
+  assert.equal(resultado.divergenciasTotais[0].motivo, 'TOTAL_CELA_INVALIDO_OU_SEM_IDENTIFICACAO');
+});
+
 test('detecta divergência quando o total declarado da cela não corresponde aos registros', () => {
   const resultado = validarTotaisPorCela(
     [{ cela: 7, quantidade: 2 }],
