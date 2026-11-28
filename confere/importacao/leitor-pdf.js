@@ -34,17 +34,21 @@ function agruparItensEmLinhas(itens, toleranciaY = 2.5) {
     }));
 }
 
-function identificarEstruturaDaPagina(linhas) {
+function identificarEstruturaDaPagina(linhas, celaInicial = null) {
   const celas = [];
   const totais = [];
+  let celaAtual = celaInicial;
   for (const linha of linhas) {
     const texto = linha.texto || '';
     const matchCela = texto.match(/\bCELA\s*0*(\d{1,3})(?:\s*UNICO)?\b/i);
-    if (matchCela) celas.push(Number(matchCela[1]));
+    if (matchCela) {
+      celaAtual = Number(matchCela[1]);
+      celas.push(celaAtual);
+    }
     const matchTotal = texto.match(/TOTAL\s+CELA\s*\.*\s*:?\s*(\d+)/i);
-    if (matchTotal) totais.push({ celaAnterior: celas.at(-1) ?? null, quantidade: Number(matchTotal[1]) });
+    if (matchTotal) totais.push({ cela: celaAtual, quantidade: Number(matchTotal[1]) });
   }
-  return { celas, totais };
+  return { celas, totais, ultimaCela: celaAtual };
 }
 
 
@@ -52,9 +56,9 @@ function limparCampo(valor) {
   return String(valor || '').replace(/\s+/g, ' ').trim();
 }
 
-function extrairRegistrosDasLinhas(linhas, larguraPagina = 595) {
+function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = null) {
   const registros = [];
-  let celaAtual = null;
+  let celaAtual = celaInicial;
   let registroAtual = null;
   const limites = {
     nome: larguraPagina * 0.42,
@@ -156,12 +160,15 @@ async function extrairPdf(buffer) {
   }
 
   const paginas = [];
+  let ultimaCela = null;
   try {
     for (let numero = 1; numero <= documento.numPages; numero += 1) {
       const pagina = await documento.getPage(numero);
       const conteudo = await pagina.getTextContent();
       const linhas = agruparItensEmLinhas(conteudo.items);
-      const estrutura = identificarEstruturaDaPagina(linhas);
+      const estrutura = identificarEstruturaDaPagina(linhas, ultimaCela);
+      const registrosExtraidos = extrairRegistrosDasLinhas(linhas, pagina.view[2] - pagina.view[0], ultimaCela);
+      ultimaCela = estrutura.ultimaCela;
       const texto = linhas.map((linha) => linha.texto).join('\n');
       paginas.push({
         numero,
@@ -171,6 +178,8 @@ async function extrairPdf(buffer) {
         linhas,
         celasIdentificadas: estrutura.celas,
         totaisPorCela: estrutura.totais,
+        registrosExtraidos,
+        quantidadeRegistrosExtraidos: registrosExtraidos.length,
         possuiTexto: texto.trim().length > 0
       });
       pagina.cleanup();
@@ -182,6 +191,32 @@ async function extrairPdf(buffer) {
   const paginasSemTexto = paginas.filter((pagina) => !pagina.possuiTexto).map((pagina) => pagina.numero);
   const celas = [...new Set(paginas.flatMap((pagina) => pagina.celasIdentificadas))].sort((a, b) => a - b);
   const totais = paginas.flatMap((pagina) => pagina.totaisPorCela);
+  const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
+  const quantidadePorCela = new Map();
+  for (const registro of registrosExtraidos) {
+    if (!registro.cela) continue;
+    quantidadePorCela.set(registro.cela, (quantidadePorCela.get(registro.cela) || 0) + 1);
+  }
+  const divergenciasTotais = totais.filter((total) =>
+    total.cela === null || (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0) !== total.quantidade
+  ).map((total) => ({
+    cela: total.cela === null ? null : String(total.cela).padStart(3, '0'),
+    declarado: total.quantidade,
+    extraido: total.cela === null ? null : (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0)
+  }));
+  const textoTotalPavilhao = paginas.flatMap((pagina) => pagina.linhas).map((linha) => linha.texto).join(' ')
+    .match(/TOTAL\\s+PAVILH[ÃA]O\\s*:?\\s*(\\d+)/i);
+  const totalPavilhaoDeclarado = textoTotalPavilhao ? Number(textoTotalPavilhao[1]) : null;
+  const somaTotaisCelas = totais.reduce((soma, total) => soma + total.quantidade, 0);
+  const validacaoTotais = {
+    totalPavilhaoDeclarado,
+    totalExtraido: registrosExtraidos.length,
+    somaTotaisCelas,
+    divergenciasTotais,
+    aprovado: paginasSemTexto.length === 0 && divergenciasTotais.length === 0 &&
+      totalPavilhaoDeclarado !== null && somaTotaisCelas === totalPavilhaoDeclarado &&
+      registrosExtraidos.length === totalPavilhaoDeclarado
+  };
   return {
     nomeMotor: 'pdfjs-dist',
     versaoMotor: '4.10.38',
@@ -190,6 +225,8 @@ async function extrairPdf(buffer) {
     paginasSemTexto,
     celasIdentificadas: celas,
     totaisDeclaradosPorCela: totais,
+    quantidadeRegistrosExtraidos: registrosExtraidos.length,
+    validacaoTotais,
     hashArquivoSha256: crypto.createHash('sha256').update(buffer).digest('hex'),
     paginas
   };
