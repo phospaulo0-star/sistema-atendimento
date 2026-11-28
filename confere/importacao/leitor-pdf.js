@@ -291,7 +291,7 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
   const registrosComCelaInvalida = [];
   for (const [indice, registro] of (registros || []).entries()) {
     const valorCela = registro?.cela === null || registro?.cela === undefined
-      ? '' : String(registro.cela).replace(/\\s+/g, ' ').trim();
+      ? '' : String(registro.cela).replace(/\s+/g, ' ').trim();
     if (!valorCela) {
       registrosSemCela.push({
         indice,
