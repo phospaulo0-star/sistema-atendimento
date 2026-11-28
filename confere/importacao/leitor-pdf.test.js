@@ -7,7 +7,8 @@ const {
   identificarEstruturaDaPagina,
   extrairPdf,
   extrairRegistrosDasLinhas,
-  identificarLinhasComDataSemNome
+  identificarLinhasComDataSemNome,
+  aplicarPendenciasNaValidacao
 } = require('./leitor-pdf');
 
 test('agrupa itens do PDF por linha e ordena da esquerda para a direita', () => {
@@ -42,6 +43,44 @@ test('identifica cabeçalhos de cela e totais impressos', () => {
     { cela: 2, quantidade: 10 }
   ]);
   assert.equal(resultado.ultimaCela, 2);
+});
+
+test('bloqueia aprovação quando existe linha pendente', () => {
+  const validacao = {
+    totalPavilhaoDeclarado: 400,
+    totalExtraido: 400,
+    somaTotaisCelas: 400,
+    divergenciasTotais: [],
+    aprovado: true
+  };
+  const resultado = aplicarPendenciasNaValidacao(validacao, [{
+    pagina: 6,
+    motivo: 'DATA_DE_ENTRADA_SEM_NOME'
+  }]);
+  assert.equal(resultado.aprovado, false);
+  assert.equal(resultado.totalExtraido, 400);
+});
+
+test('mantém aprovação quando não existem pendências e os totais já foram aprovados', () => {
+  const validacao = {
+    totalPavilhaoDeclarado: 400,
+    totalExtraido: 400,
+    somaTotaisCelas: 400,
+    divergenciasTotais: [],
+    aprovado: true
+  };
+  assert.equal(aplicarPendenciasNaValidacao(validacao, []).aprovado, true);
+});
+
+test('não libera aprovação se a validação dos totais já falhou', () => {
+  const validacao = {
+    totalPavilhaoDeclarado: 400,
+    totalExtraido: 399,
+    somaTotaisCelas: 400,
+    divergenciasTotais: [],
+    aprovado: false
+  };
+  assert.equal(aplicarPendenciasNaValidacao(validacao, []).aprovado, false);
 });
 
 test('rejeita arquivo que não seja PDF', async () => {
