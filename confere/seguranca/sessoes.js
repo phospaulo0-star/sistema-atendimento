@@ -48,7 +48,7 @@ function criarServicoSessoes({ pool, agora = () => new Date() }) {
   async function criar({ usuarioId, ipHash = null, userAgent = null }) {
     if (!usuarioId) throw new TypeError('usuarioId é obrigatório.');
     const token = gerarToken();
-    await pool.query(
+    const insercao = await pool.query(
       `INSERT INTO confere.sessoes
         (usuario_id, token_hash, ip_hash, user_agent, expira_em)
        SELECT u.id, $2, $3, $4, NULL
@@ -56,6 +56,7 @@ function criarServicoSessoes({ pool, agora = () => new Date() }) {
        WHERE u.id = $1 AND u.ativo = TRUE`,
       [usuarioId, hashToken(token), ipHash, userAgent ? String(userAgent).slice(0, 300) : null]
     );
+    if (insercao.rowCount !== 1) throw new Error('Usuário inexistente ou inativo.');
     return token;
   }
 
