@@ -311,8 +311,8 @@ function validarTotalGeralPavilhao(totalDeclarado, somaTotaisCelas, totalRegistr
 function extrairTotalGeralDeclarado(linhas) {
   const declaracoes = [];
   for (const linha of linhas || []) {
-    const texto = String(linha?.texto || '').replace(/\\s+/g, ' ').trim();
-    for (const match of texto.matchAll(/\\bTOTAL\\s+PAVILH[ÃA]O\\s*:?\\s*(\\d+)\\b/gi)) {
+    const texto = String(linha?.texto || '').replace(/\s+/g, ' ').trim();
+    for (const match of texto.matchAll(/\bTOTAL\s+PAVILH[ÃA]O\s*:?\s*(\d+)\b/gi)) {
       declaracoes.push({
         valor: Number(match[1]),
         pagina: Number.isInteger(linha?.pagina) ? linha.pagina : null
