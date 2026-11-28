@@ -234,6 +234,21 @@ test('identifica quantidade extraída diferente do total geral mesmo com soma da
   assert.equal(resultado.pendencias[0].motivo, 'QUANTIDADE_REGISTROS_DIVERGENTE_TOTAL_PAVILHAO');
 });
 
+test('bloqueia aprovação quando há declarações conflitantes de total geral', () => {
+  const extracao = extrairTotalGeralDeclarado([
+    { pagina: 10, texto: 'TOTAL PAVILHÃO: 400' },
+    { pagina: 11, texto: 'TOTAL PAVILHÃO: 399' }
+  ]);
+  const validacao = {
+    aprovado: true,
+    totalPavilhaoDeclarado: extracao.valor,
+    pendenciasTotalGeral: extracao.pendencias
+  };
+  const resultado = aplicarPendenciasNaValidacao(validacao, extracao.pendencias);
+  assert.equal(resultado.aprovado, false);
+  assert.equal(resultado.pendenciasTotalGeral[0].motivo, 'DECLARACOES_TOTAL_PAVILHAO_DIVERGENTES');
+});
+
 test('bloqueia validação quando o total geral do pavilhão não está informado', () => {
   const resultado = validarTotalGeralPavilhao(null, 400, 400);
   assert.equal(resultado.aprovado, false);
