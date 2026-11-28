@@ -6,7 +6,8 @@ const {
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
   extrairPdf,
-  extrairRegistrosDasLinhas
+  extrairRegistrosDasLinhas,
+  identificarLinhasComDataSemNome
 } = require('./leitor-pdf');
 
 test('agrupa itens do PDF por linha e ordena da esquerda para a direita', () => {
@@ -117,6 +118,44 @@ test('continua usando a cela anterior quando o interno aparece no início da pá
   const registros = extrairRegistrosDasLinhas(linhas, 595, '023');
   assert.equal(registros.length, 1);
   assert.equal(registros[0].cela, '023');
+});
+
+test('sinaliza linha com data de entrada mas sem nome', () => {
+  const linhas = [{
+    pagina: 3,
+    texto: '18/12/2025 ORIGEM SETOR',
+    itens: [
+      { texto: '18/12/2025', x: 255 },
+      { texto: 'ORIGEM', x: 318 },
+      { texto: 'SETOR', x: 430 }
+    ]
+  }];
+  assert.deepEqual(identificarLinhasComDataSemNome(linhas, 595), [{
+    pagina: 3,
+    motivo: 'DATA_DE_ENTRADA_SEM_NOME'
+  }]);
+});
+
+test('não sinaliza cabeçalho nem data em coluna fora da data de entrada', () => {
+  const linhas = [
+    {
+      pagina: 1,
+      texto: 'DT ENTRADA 18/12/2025',
+      itens: [{ texto: '18/12/2025', x: 255 }]
+    },
+    {
+      pagina: 1,
+      texto: 'RODAPÉ 18/12/2025',
+      y: 35,
+      itens: [{ texto: '18/12/2025', x: 255 }]
+    },
+    {
+      pagina: 1,
+      texto: 'TEXTO 18/12/2025',
+      itens: [{ texto: '18/12/2025', x: 490 }]
+    }
+  ];
+  assert.deepEqual(identificarLinhasComDataSemNome(linhas, 595), []);
 });
 
 test('não interpreta data de rodapé ou de outra coluna como data de entrada', () => {
