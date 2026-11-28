@@ -140,6 +140,33 @@ test('identifica registro sem cela e impede validação silenciosa', () => {
   assert.equal(resultado.divergenciasTotais.length, 0);
 });
 
+test('soma vários subtotais declarados para a mesma cela antes de comparar', () => {
+  const resultado = validarTotaisPorCela(
+    [
+      { cela: 14, quantidade: 5 },
+      { cela: 14, quantidade: 3 }
+    ],
+    Array.from({ length: 8 }, () => ({ cela: '014' })),
+    [14]
+  );
+  assert.equal(resultado.divergenciasTotais.length, 0);
+  assert.equal(resultado.totaisDeclaradosPorCela.get('014'), 8);
+  assert.equal(resultado.quantidadePorCela.get('014'), 8);
+});
+
+test('sinaliza total de cela sem identificação válida', () => {
+  const resultado = validarTotaisPorCela(
+    [{ cela: null, quantidade: 4 }],
+    []
+  );
+  assert.deepEqual(resultado.divergenciasTotais, [{
+    cela: null,
+    declarado: null,
+    extraido: null,
+    motivo: 'TOTAL_CELA_INVALIDO_OU_SEM_IDENTIFICACAO'
+  }]);
+});
+
 test('detecta divergência quando o total declarado da cela não corresponde aos registros', () => {
   const resultado = validarTotaisPorCela(
     [{ cela: 7, quantidade: 2 }],
