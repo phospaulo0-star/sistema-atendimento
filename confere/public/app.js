@@ -29,15 +29,35 @@
     $('conta').replaceChildren();
     contas.forEach(c=>{if(!labels[c])return;const o=document.createElement('option');o.value=c;o.textContent=labels[c];$('conta').append(o);});
     if (!contas.length) throw new Error('Nenhuma conta operacional está vinculada ao seu usuário. Procure o administrador.');
+    const contaSalva = sessionStorage.getItem('confere_conta_atual');
+    if (contas.includes(contaSalva)) $('conta').value = contaSalva;
     contaAtual=$('conta').value;
     $('generator').classList.toggle('hidden',!geradores.includes(u.perfil));
+  }
+  function mostrarAcessoLiberado(contaCodigo) {
+    const nome=usuario.nome_exibicao||usuario.login;
+    $('readyTitle').textContent='Bem-vindo, '+nome;
+    $('readyIntro').textContent='Acesso liberado para '+labels[contaCodigo]+'.';
+    contaAtual=contaCodigo;
+    show('readyCard');
+  }
+  async function verificarValidacaoSalva() {
+    const contaCodigo=$('conta').value;
+    const status=await api('/daily-password/status?contaCodigo='+encodeURIComponent(contaCodigo));
+    if (status.validada) {
+      sessionStorage.setItem('confere_conta_atual',contaCodigo);
+      mostrarAcessoLiberado(contaCodigo);
+      return true;
+    }
+    show('dailyCard');
+    return false;
   }
   async function restaurarSessao() {
     try {
       const data=await api('/auth/me');
       usuario=data.usuario;
       montarContas(usuario);
-      show('dailyCard');
+      await verificarValidacaoSalva();
     } catch { show('loginCard'); }
   }
   $('loginForm').addEventListener('submit',async e=>{
@@ -48,15 +68,13 @@
     } catch(err){msg('loginMessage',err.message);}
     finally{$('loginButton').disabled=false;}
   });
-  $('conta').addEventListener('change',()=>{contaAtual=$('conta').value;$('generatedBox').classList.add('hidden');senhaGerada='';});
+  $('conta').addEventListener('change',async()=>{contaAtual=$('conta').value;sessionStorage.setItem('confere_conta_atual',contaAtual);$('generatedBox').classList.add('hidden');senhaGerada='';if(usuario){try{await verificarValidacaoSalva();}catch{show('dailyCard');}}});
   $('validateButton').addEventListener('click',async()=>{
     $('validateButton').disabled=true;msg('dailyMessage','');
     try {
       await api('/daily-password/validate',{method:'POST',body:JSON.stringify({contaCodigo:$('conta').value,senha:$('senhaDiaria').value})});
-      const nome=usuario.nome_exibicao||usuario.login;
-      $('readyTitle').textContent='Bem-vindo, '+nome;
-      $('readyIntro').textContent='Acesso liberado para '+labels[$('conta').value]+'.';
-      $('senhaDiaria').value='';show('readyCard');
+      sessionStorage.setItem('confere_conta_atual',$('conta').value);
+      $('senhaDiaria').value='';mostrarAcessoLiberado($('conta').value);
     } catch(err){msg('dailyMessage',err.message);}
     finally{$('validateButton').disabled=false;}
   });
@@ -76,7 +94,7 @@
   });
   async function sair(){
     try{await api('/auth/logout',{method:'POST',body:'{}'});}catch{}
-    usuario=null;contaAtual=null;senhaGerada='';$('login').value='';$('senha').value='';$('senhaDiaria').value='';msg('loginMessage','');show('loginCard');
+    usuario=null;contaAtual=null;senhaGerada='';sessionStorage.removeItem('confere_conta_atual');$('login').value='';$('senha').value='';$('senhaDiaria').value='';msg('loginMessage','');show('loginCard');
   }
   $('logoutButton').addEventListener('click',sair);$('logoutButtonReady').addEventListener('click',sair);
   restaurarSessao();
