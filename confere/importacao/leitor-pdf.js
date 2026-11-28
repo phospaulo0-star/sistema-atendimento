@@ -81,14 +81,15 @@ function identificarEstruturaDaPagina(linhas, celaInicial = null) {
     }
     const matchTotal = texto.match(/TOTAL\\s+CELA\\s*\\.*\\s*:?\\s*(\\d+)/i);
     if (matchTotal) {
-      totais.push({
-        cela: celaAtual,
-        quantidade: Number(matchTotal[1]),
-        pagina: Number.isInteger(linha.pagina) ? linha.pagina : null
-      });
+      totais.push({ cela: celaAtual, quantidade: Number(matchTotal[1]) });
     }
   }
-  return { celas, totais, ultimaCela: celaAtual, pendenciasEstrutura };
+  return {
+    celas,
+    totais,
+    ultimaCela: celaAtual,
+    ...(pendenciasEstrutura.length ? { pendenciasEstrutura } : {})
+  };
 }
 
 
