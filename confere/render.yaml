@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: confere-pavilhoes-homologacao
+    runtime: node
+    plan: free
+    region: virginia
+    branch: feature/confere-pavilhoes
+    buildCommand: npm install --prefix confere --omit=dev
+    startCommand: node confere/server.js
+    autoDeployTrigger: 'off'
+    healthCheckPath: /health
+
+# As variáveis sensíveis e a origem autorizada são mantidas no painel protegido
+# do serviço; não incluir segredos neste arquivo. Variáveis omitidas do Blueprint
+# permanecem no serviço durante sincronizações.
