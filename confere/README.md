@@ -37,20 +37,24 @@ Concentrar o código próprio do CONFERE DOS PAVILHÕES sem alterar o funcioname
 - O contrato de autenticação, sessão e senha diária está especificado em `seguranca/CONTRATO-AUTENTICACAO-SESSAO-SENHA-DIARIA-V1.md`.
 - A migration `database/migrations/007-sessoes-persistentes.sql` foi validada em branch temporária e aplicada ao banco Neon `confere-dev`; a tabela `confere.sessoes` foi conferida após a aplicação.
 - A migration `database/migrations/008-rate-limit-login.sql` cria controle persistente de tentativas de login e foi aplicada ao banco `confere-dev`.
-- O serviço de sessão, hash de senha pessoal (`scrypt`), rotas iniciais de login/restauração/logout e servidor HTTP isolado estão em `seguranca/` e `server.js`.
+- A migration `database/migrations/009-validacao-senha-diaria-sessao.sql` cria a validação da senha diária por sessão/conta e foi aplicada ao banco `confere-dev`.
+- O serviço de sessão, hash de senha pessoal (`scrypt`), rotas de login/restauração/logout, administração de usuários, geração/validação de senha diária e servidor HTTP isolado estão em `seguranca/` e `server.js`.
+- O primeiro administrador pode ser provisionado manualmente pelo script `scripts/criar-primeiro-admin.js`, somente quando a tabela de usuários estiver vazia; a senha é fornecida por variável de ambiente e nunca é registrada.
+- A senha diária é gerada com aleatoriedade criptográfica por conta A/B/C/D/VIRTUAL e tem janela de validade calculada no PostgreSQL no fuso `America/Campo_Grande`, das 08:00 às 08:00. A validação é registrada por sessão e conta.
 - O cookie de sessão é `HttpOnly`, `Secure`, `SameSite=Lax`, persistente e renovado durante uso autenticado; a sessão no banco não expira por inatividade. O logout revoga o token no servidor.
 - O login ainda depende de usuários cadastrados com hashes válidos e de configuração segura das variáveis de ambiente; os testes automatizados foram escritos, mas ainda não executados em runtime.
 - O plano de privilégios do banco está em `database/PLANO-PERMISSOES-RUNTIME-2026-11-26.md`.
 
-**Limite atual:** as rotas iniciais de login, restauração e logout foram implementadas, mas ainda não foram integradas a uma interface nem homologadas em um serviço Render exclusivo. Não há usuários reais cadastrados, validação da senha diária, endpoints operacionais do domínio, parser PDF ou interface web. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
+**Limite atual:** as rotas de autenticação, administração e senha diária foram implementadas, mas ainda não foram executadas em homologação HTTP/Node nem integradas a uma interface ou serviço Render exclusivo. Não há usuários reais cadastrados. Ainda faltam testes de integração, middleware aplicado às futuras rotas de alteração do domínio, parser PDF e interface web. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
 
 ## Próximas etapas
 
-1. Executar os testes Node dos módulos puros e das rotas, corrigindo eventuais falhas.
-2. Definir recuperação/troca da senha pessoal e contingência para indisponibilidade do Neon na virada das 08:00.
-3. Preparar e testar privilégios mínimos em branch Neon temporária.
-4. Implementar e testar o verificador da senha diária compartilhada e o bloqueio de mutações até a validação.
-5. Criar provisionamento administrativo seguro de usuários e primeiro acesso.
-6. Implementar serviços, repositórios e endpoints do domínio.
-7. Criar parser PDF, interface própria e ambiente de homologação separado.
-8. Integrar/deploy somente após revisão de segurança e autorização expressa.
+1. Executar e corrigir os testes Node e a verificação de sintaxe na CI.
+2. Criar o primeiro administrador em ambiente controlado, sem inserir credenciais no repositório.
+3. Homologar login, restauração de sessão, logout, cadastro de usuários e senha diária por conta.
+4. Definir recuperação/troca da senha pessoal e contingência para indisponibilidade do Neon na virada das 08:00.
+5. Preparar e testar privilégios mínimos em branch Neon temporária.
+6. Aplicar o middleware de senha diária e autorização em cada endpoint mutável do domínio.
+7. Implementar serviços, repositórios e endpoints do domínio.
+8. Criar parser PDF, interface própria e ambiente de homologação separado.
+9. Integrar/deploy somente após revisão de segurança e autorização expressa.
