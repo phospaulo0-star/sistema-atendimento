@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const path = require('node:path');
 const { getConferePool } = require('./database/pool');
 const { criarServicoSessoes } = require('./seguranca/sessoes');
 const { criarRouterAuth } = require('./seguranca/rotas-auth');
@@ -13,6 +14,7 @@ function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '20kb', strict: true }));
+  app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html', etag: true, maxAge: '5m' }));
 
   const sessoes = criarServicoSessoes({ pool });
   const senhasDiarias = criarServicoSenhasDiarias({ pool });
