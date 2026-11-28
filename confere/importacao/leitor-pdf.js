@@ -77,6 +77,40 @@ function limparCampo(valor) {
   return String(valor || '').replace(/\s+/g, ' ').trim();
 }
 
+function identificarLinhasComDataSemNome(linhas, larguraPagina = 595) {
+  const limites = {
+    nome: larguraPagina * 0.42,
+    data: larguraPagina * 0.53
+  };
+  const pendencias = [];
+
+  for (const linha of linhas || []) {
+    const texto = limparCampo(linha.texto);
+    if (!texto ||
+        (Number.isFinite(linha.y) && (linha.y < 60 || linha.y > 780)) ||
+        /CONFERE|PAVILH[ÃA]O\\s+[A-Z]|INTERNO\\(A\\)|DT\\s*ENTRADA|PROCED[ÊE]NCIA|SETOR\\s+TRABALHO|\\bPAG\\.\\s*\\d+/i.test(texto) ||
+        /TOTAL\\s+CELA|TOTAL\\s+PAVILH[ÃA]O/i.test(texto)) continue;
+
+    const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
+    const dataItem = itens.find((item) =>
+      item.x >= limites.nome && item.x < limites.data &&
+      /\\b\\d{2}\\/\\d{2}\\/\\d{4}\\b/.test(item.texto)
+    );
+    if (!dataItem) continue;
+
+    const nome = limparCampo(itens
+      .filter((item) => item.x < limites.nome && item !== dataItem)
+      .map((item) => item.texto).join(' '));
+    if (!nome) {
+      pendencias.push({
+        pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
+        motivo: 'DATA_DE_ENTRADA_SEM_NOME'
+      });
+    }
+  }
+  return pendencias;
+}
+
 function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = null) {
   const registros = [];
   let celaAtual = celaInicial;
@@ -195,6 +229,7 @@ async function extrairPdf(buffer) {
       const linhas = agruparItensEmLinhas(conteudo.items).map((linha) => ({ ...linha, pagina: numero }));
       const estrutura = identificarEstruturaDaPagina(linhas, ultimaCela);
       const registrosExtraidos = extrairRegistrosDasLinhas(linhas, pagina.view[2] - pagina.view[0], ultimaCela);
+      const linhasPendentes = identificarLinhasComDataSemNome(linhas, pagina.view[2] - pagina.view[0]);
       ultimaCela = estrutura.ultimaCela;
       const texto = linhas.map((linha) => linha.texto).join('\n');
       paginas.push({
@@ -207,6 +242,7 @@ async function extrairPdf(buffer) {
         totaisPorCela: estrutura.totais,
         registrosExtraidos,
         quantidadeRegistrosExtraidos: registrosExtraidos.length,
+        linhasPendentes,
         possuiTexto: texto.trim().length > 0
       });
       pagina.cleanup();
@@ -225,6 +261,7 @@ async function extrairPdf(buffer) {
   }
   const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
+  const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);
   const quantidadePorCela = new Map();
   for (const registro of registrosExtraidos) {
     if (!registro.cela) continue;
@@ -259,7 +296,12 @@ async function extrairPdf(buffer) {
     celasIdentificadas: celas,
     totaisDeclaradosPorCela: totais,
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
-    validacaoTotais,
+    quantidadeLinhasPendentes: linhasPendentes.length,
+    linhasPendentes,
+    validacaoTotais: {
+      ...validacaoTotais,
+      aprovado: validacaoTotais.aprovado && linhasPendentes.length === 0
+    },
     hashArquivoSha256: crypto.createHash('sha256').update(buffer).digest('hex'),
     paginas
   };
@@ -271,5 +313,6 @@ module.exports = {
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
   extrairRegistrosDasLinhas,
+  identificarLinhasComDataSemNome,
   extrairPdf
 };
