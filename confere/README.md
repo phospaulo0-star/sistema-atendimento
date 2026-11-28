@@ -41,18 +41,20 @@ Concentrar o código próprio do CONFERE DOS PAVILHÕES sem alterar o funcioname
 - O primeiro administrador pode ser provisionado pelo script `scripts/criar-primeiro-admin.js`, somente quando a tabela de usuários estiver vazia. Login, nome e senha são lidos de variáveis de ambiente; a senha não deve ser enviada por chat, incluída no repositório ou impressa em logs.
 - A senha diária é gerada com aleatoriedade criptográfica por conta A/B/C/D/VIRTUAL e tem janela de validade calculada no PostgreSQL no fuso `America/Campo_Grande`, das 08:00 às 08:00. A validação é registrada por sessão e conta.
 - O cookie de sessão é `HttpOnly`, `Secure`, `SameSite=Lax`, persistente por até 400 dias no navegador e renovado durante uso autenticado; esse prazo do cookie não cria expiração por inatividade no banco. O logout revoga o token no servidor.
-- A CI mais recente (commit `a0da17673f8e9cb8cec755e917771d080130b5d7`) aprovou os testes de segurança/autorização e a verificação de sintaxe. A CI do commit seguinte, que adicionou a migration 010, também aprovou as duas etapas.
+- A CI do commit `fa85bb90b2405190eff6d74ce296084418c7bf68` aprovou testes e sintaxe, e a auditoria isolada do CONFERE identificou zero vulnerabilidades nas dependências `express` e `pg`. A execução posterior `46182690704` para o commit `cb0f7eeeae382ecd844c1177d9d3fea53698f18` também concluiu com sucesso, repetindo os testes e a auditoria isolada (0 vulnerabilidades).
 - O estado do Neon após o cadastro inicial foi conferido: 8 áreas ativas, 0 usuários e 0 sessões ativas.
+- Em 28/11/2026 foi criado e aprovado o Blueprint `CONFERE - Homologação` (`exs-dc5iu5gu01pc738u327g`), com sincronização manual e auto-sync desligado. O Blueprint gerencia somente o serviço `confere-pavilhoes-homologacao`.
+- O segundo deploy do serviço (`dep-dc5ivr15efls73fnflc0`) terminou como `live` em 28/11/2026. Build: `npm install --prefix confere --omit=dev`; inicialização: `node confere/server.js`; health check HTTP: `/health`. Os logs confirmaram `found 0 vulnerabilities` e `CONFERE isolado ouvindo na porta 10000`.
+- A role de aplicação `confere_app` tem privilégios mínimos. DELETE está liberado exclusivamente em `confere.tentativas_login` para limpeza de tentativas expiradas; não está liberado nas tabelas operacionais.
 
-**Limite atual:** as rotas de autenticação, administração e senha diária ainda não foram executadas em homologação HTTP/Node nem integradas a um serviço Render exclusivo. Nenhum usuário real foi cadastrado e o primeiro administrador ainda não foi provisionado. Ainda faltam testes de integração HTTP, middleware aplicado às futuras rotas de alteração do domínio, parser PDF e telas operacionais dos pavilhões. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
+**Limite atual:** o serviço exclusivo está `live`, mas a homologação funcional ainda não terminou. A rota `/health` está configurada como health check do Render; não foi possível fazer uma chamada HTTP externa independente nesta sessão. Nenhum usuário real foi cadastrado e o primeiro administrador ainda não foi provisionado. Ainda faltam testes de integração HTTP de login/sessão/senha diária, middleware aplicado às futuras rotas de alteração do domínio, parser PDF e telas operacionais dos pavilhões. Não carregar dados reais ainda. A camada de autorização criada é lógica de domínio e não substitui revalidação transacional.
 
 ## Próximas etapas
 
-1. Preparar um serviço de homologação exclusivo do CONFERE, sem reutilizar o serviço Render do Sistema Atendimento.
-2. Configurar nele as variáveis de ambiente exclusivas e executar o bootstrap do primeiro administrador com senha forte definida fora do chat.
-3. Validar login, restauração de sessão, logout, cadastro de usuários e senha diária em HTTP real.
-4. Completar a matriz de permissões e aplicar autorização e senha diária em cada endpoint mutável.
-5. Preparar e testar privilégios mínimos em branch Neon temporária.
-6. Implementar serviços, repositórios e endpoints do domínio.
-7. Criar parser PDF e telas operacionais dos pavilhões.
-8. Integrar/deploy em ambiente definitivo somente após revisão de segurança e autorização expressa.
+1. Verificar a rota `/health` por HTTP e confirmar que o Render a está usando como health check.
+2. Provisionar o primeiro administrador por ambiente protegido, remover as variáveis temporárias e validar login, sessão, logout e senha diária.
+3. Aplicar autorização e validação da senha diária em cada endpoint mutável do domínio.
+4. Implementar serviços, repositórios e endpoints operacionais.
+5. Criar parser PDF e telas dos pavilhões.
+6. Testar com dados sintéticos; não importar dados reais antes de completar a revisão de segurança.
+7. Integrar ao Sistema Atendimento principal somente após autorização expressa.
