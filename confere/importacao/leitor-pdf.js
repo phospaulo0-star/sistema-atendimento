@@ -548,6 +548,7 @@ module.exports = {
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
   validarTotaisPorCela,
+  validarTotalGeralPavilhao,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
