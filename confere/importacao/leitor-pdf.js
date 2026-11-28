@@ -83,7 +83,9 @@ function extrairDataBr(texto) {
   const dia = Number(match[1]);
   const mes = Number(match[2]);
   const ano = Number(match[3]);
-  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  const data = new Date(0);
+  data.setUTCHours(0, 0, 0, 0);
+  data.setUTCFullYear(ano, mes - 1, dia);
   const valida = ano >= 1 && data.getUTCFullYear() === ano &&
     data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia;
   return { texto: match[0], valida };
