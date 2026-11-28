@@ -67,6 +67,24 @@ test('confere totais por cela e identifica cela extraída sem total declarado', 
   assert.deepEqual(resultado.registrosSemCela, []);
 });
 
+test('detecta cela identificada no PDF sem total declarado mesmo sem registros extraídos', () => {
+  const resultado = validarTotaisPorCela([], [], [1, 2]);
+  assert.deepEqual(resultado.divergenciasTotais, [
+    {
+      cela: '001',
+      declarado: null,
+      extraido: 0,
+      motivo: 'TOTAL_CELA_NAO_INFORMADO'
+    },
+    {
+      cela: '002',
+      declarado: null,
+      extraido: 0,
+      motivo: 'TOTAL_CELA_NAO_INFORMADO'
+    }
+  ]);
+});
+
 test('identifica registro sem cela e impede validação silenciosa', () => {
   const resultado = validarTotaisPorCela(
     [{ cela: 1, quantidade: 1 }],
