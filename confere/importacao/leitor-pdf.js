@@ -317,10 +317,17 @@ async function extrairPdf(buffer) {
       const linhasPendentes = identificarLinhasComDataSemNome(linhas, pagina.view[2] - pagina.view[0]);
       ultimaCela = estrutura.ultimaCela;
       const texto = linhas.map((linha) => linha.texto).join('\n');
+      // O hash de duplicidade ignora cabeçalhos e rodapés, inclusive a numeração impressa da página.
+      const textoCorpoParaHash = linhas
+        .filter((linha) => !Number.isFinite(linha.y) || (linha.y >= 60 && linha.y <= 780))
+        .map((linha) => linha.texto)
+        .join('\n')
+        .replace(/\bPAG\.\s*\d+\s*(?:\/|DE)\s*\d+\b/gi, '')
+        .trim();
       paginas.push({
         numero,
         quantidadeCaracteres: texto.length,
-        hashTexto: crypto.createHash('sha256').update(texto, 'utf8').digest('hex'),
+        hashTexto: crypto.createHash('sha256').update(textoCorpoParaHash, 'utf8').digest('hex'),
         textoExtraido: texto,
         linhas,
         celasIdentificadas: estrutura.celas,
