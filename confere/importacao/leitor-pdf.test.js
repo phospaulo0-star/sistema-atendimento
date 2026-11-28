@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const {
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
-  extrairPdf
+  extrairPdf,
+  extrairRegistrosDasLinhas
 } = require('./leitor-pdf');
 
 test('agrupa itens do PDF por linha e ordena da esquerda para a direita', () => {
@@ -28,9 +29,10 @@ test('identifica cabeçalhos de cela e totais impressos', () => {
   ]);
   assert.deepEqual(resultado.celas, [1, 2]);
   assert.deepEqual(resultado.totais, [
-    { celaAnterior: 1, quantidade: 12 },
-    { celaAnterior: 2, quantidade: 10 }
+    { cela: 1, quantidade: 12 },
+    { cela: 2, quantidade: 10 }
   ]);
+  assert.equal(resultado.ultimaCela, 2);
 });
 
 test('rejeita arquivo que não seja PDF', async () => {
@@ -89,4 +91,20 @@ test('mantém cela corrente e anexa continuação de setor em linha seguinte', (
   assert.equal(registros.length, 1);
   assert.equal(registros[0].cela, '007');
   assert.equal(registros[0].setorTrabalho, 'SETOR CONTINUAÇÃO DO SETOR');
+});
+
+
+test('continua usando a cela anterior quando o interno aparece no início da página seguinte', () => {
+  const linhas = [{
+    texto: 'INTERNO FICTICIO 18/12/2025 ORIGEM SETOR',
+    itens: [
+      { texto: 'INTERNO FICTICIO', x: 30 },
+      { texto: '18/12/2025', x: 255 },
+      { texto: 'ORIGEM', x: 318 },
+      { texto: 'SETOR', x: 430 }
+    ]
+  }];
+  const registros = extrairRegistrosDasLinhas(linhas, 595, '023');
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].cela, '023');
 });
