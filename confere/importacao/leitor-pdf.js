@@ -40,7 +40,7 @@ function extrairNumeroCela(texto, itens = []) {
 
   if (itens.length) {
     const itemCela = itens.find((item) =>
-      item.x < 60 && /^CELA$/i.test(String(item.texto || '').trim())
+      item.x < 60 && /^CELA(?:\\s*0*\\d{1,3})?$/i.test(String(item.texto || '').trim())
     );
     if (!itemCela) return null;
     const celaNoMesmoItem = String(itemCela.texto || '').trim().match(/^CELA\\s*0*(\\d{1,3})$/i);
