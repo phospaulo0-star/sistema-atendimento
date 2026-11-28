@@ -155,6 +155,22 @@ test('detecta cela identificada no PDF sem total declarado mesmo sem registros e
   ]);
 });
 
+test('rejeita identificadores de cela inválidos em registros e totais', () => {
+  const resultado = validarTotaisPorCela(
+    [{ cela: '1000', quantidade: 2 }, { cela: '001', quantidade: 1 }],
+    [{ cela: '1000', pagina: 3 }, { cela: '001', pagina: 3 }],
+    ['000', '001']
+  );
+  assert.equal(resultado.registrosComCelaInvalida.length, 1);
+  assert.equal(resultado.registrosComCelaInvalida[0].motivo, 'REGISTRO_COM_CELA_INVALIDA');
+  assert.equal(resultado.registrosSemCela.length, 0);
+  assert.equal(resultado.totaisDeclaradosPorCela.size, 1);
+  assert.equal(resultado.totaisDeclaradosPorCela.get('001'), 1);
+  assert.ok(resultado.divergenciasTotais.some((item) =>
+    item.motivo === 'TOTAL_CELA_INVALIDO_OU_SEM_IDENTIFICACAO'
+  ));
+});
+
 test('identifica registro sem cela e impede validação silenciosa', () => {
   const resultado = validarTotaisPorCela(
     [{ cela: 1, quantidade: 1 }],
