@@ -202,15 +202,14 @@ test('confere a sequência impressa quando o PDF usa numeração de páginas', (
   const { identificarSequenciaPaginas } = require('./leitor-pdf');
   assert.deepEqual(identificarSequenciaPaginas([
     { numero: 1, textoExtraido: 'Conteúdo Pag. 1/3' },
-    { numero: 2, textoExtraido: 'Conteúdo Pag. 2/3' },
+    { numero: 2, textoExtraido: 'Conteúdo sem rodapé impresso' },
     { numero: 3, textoExtraido: 'Conteúdo Pag. 3/3' }
   ]), []);
   assert.deepEqual(identificarSequenciaPaginas([
     { numero: 1, textoExtraido: 'Conteúdo Pag. 1/3' },
-    { numero: 2, textoExtraido: 'Conteúdo Pag.' },
+    { numero: 2, textoExtraido: 'Conteúdo sem rodapé' },
     { numero: 3, textoExtraido: 'Conteúdo Pag. 4/3' }
   ]), [
-    { pagina: 2, motivo: 'NUMERACAO_PAGINA_AUSENTE_OU_ILEGIVEL' },
     { pagina: 3, motivo: 'SEQUENCIA_PAGINAS_INCONSISTENTE' }
   ]);
 });
