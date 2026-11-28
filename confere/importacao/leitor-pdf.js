@@ -98,7 +98,7 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
     }
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
-    const dataItem = itens.find((item) => /\b\d{2}\/\d{2}\/\d{4}\b/.test(item.texto));
+    const dataItem = itens.find((item) => item.x >= limites.nome && item.x < limites.data && /\b\d{2}\/\d{2}\/\d{4}\b/.test(item.texto));
     if (dataItem) {
       finalizarRegistro();
       const dataEntrada = dataItem.texto.match(/\b\d{2}\/\d{2}\/\d{4}\b/)[0];
