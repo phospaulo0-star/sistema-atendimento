@@ -141,6 +141,13 @@ function criarRouterAuth({ express, pool, sessoes, appOrigin, segredoRateLimit }
   router.get('/me', middlewareSessao, (req, res) => {
     if (!req.auth?.user) return res.status(401).json({ ok: false, erro: 'SESSAO_NAO_AUTENTICADA' });
     // A senha diária permanece obrigatória para mutações até a implementação do verificador.
+    const token = lerCookie(req.headers.cookie);
+    if (token) {
+      res.cookie(COOKIE_NAME, token, {
+        ...cookieOptions(true),
+        maxAge: COOKIE_MAX_AGE_MS
+      });
+    }
     return res.json({
       ok: true,
       usuario: req.auth.user,
