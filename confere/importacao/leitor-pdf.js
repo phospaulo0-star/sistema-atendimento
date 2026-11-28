@@ -272,8 +272,8 @@ function identificarPaginasDuplicadas(paginas) {
 function identificarSequenciaPaginas(paginas) {
   const pendencias = [];
   for (const pagina of paginas || []) {
-    const texto = String(pagina?.textoExtraido || '').replace(/\\s+/g, ' ');
-    const marcadores = [...texto.matchAll(/\\bPAG(?:INA)?\\.?\\s*(\\d+)\\s*(?:\\/|DE)\\s*(\\d+)\\b/gi)];
+    const texto = String(pagina?.textoExtraido || '').replace(/\s+/g, ' ');
+    const marcadores = [...texto.matchAll(/\bPAG(?:INA)?\.?\s*(\d+)\s*(?:\/|DE)\s*(\d+)\b/gi)];
     // Alguns modelos de relatório imprimem a numeração apenas em determinadas páginas.
     // A ausência isolada do rodapé não comprova falha de sequência; valide apenas marcadores legíveis.
     if (marcadores.length === 0) continue;
