@@ -529,11 +529,18 @@ async function extrairPdf(buffer) {
   const celas = [...new Set(paginas.flatMap((pagina) => pagina.celasIdentificadas))].sort((a, b) => a - b);
   const totaisBrutos = paginas.flatMap((pagina) => pagina.totaisPorCela);
   const totaisPorCela = new Map();
+  const totaisSemCela = [];
   for (const total of totaisBrutos) {
-    if (total.cela === null) continue;
+    if (total.cela === null || total.cela === undefined) {
+      totaisSemCela.push(total);
+      continue;
+    }
     totaisPorCela.set(total.cela, (totaisPorCela.get(total.cela) || 0) + total.quantidade);
   }
-  const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
+  const totais = [
+    ...[...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade })),
+    ...totaisSemCela
+  ];
   // Processa todas as linhas em sequência para preservar registros que continuam na página seguinte.
   const larguraPagina = paginas[0]?.larguraPagina || 595;
   const registrosExtraidos = extrairRegistrosDasLinhas(paginas.flatMap((pagina) => pagina.linhas), larguraPagina);
@@ -566,7 +573,8 @@ async function extrairPdf(buffer) {
     ...paginas.flatMap((pagina) => pagina.pendenciasEstrutura || []),
     ...extracaoTotalGeral.pendencias
   ];
-  const somaTotaisCelas = totais.reduce((soma, total) => soma + total.quantidade, 0);
+  const somaTotaisCelas = totais.reduce((soma, total) =>
+    total.cela === null || total.cela === undefined ? soma : soma + total.quantidade, 0);
   const validacaoTotalGeral = validarTotalGeralPavilhao(
     totalPavilhaoDeclarado,
     somaTotaisCelas,
