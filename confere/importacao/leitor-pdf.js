@@ -34,15 +34,22 @@ function agruparItensEmLinhas(itens, toleranciaY = 2.5) {
     }));
 }
 
+function extrairNumeroCela(texto) {
+  const valor = String(texto || '');
+  if (/TOTAL\s+CELA/i.test(valor)) return null;
+  const match = valor.match(/\bCELA\b.*?\b0*(\d{1,3})\b/i);
+  return match ? Number(match[1]) : null;
+}
+
 function identificarEstruturaDaPagina(linhas, celaInicial = null) {
   const celas = [];
   const totais = [];
   let celaAtual = celaInicial;
   for (const linha of linhas) {
     const texto = linha.texto || '';
-    const matchCela = texto.match(/\bCELA\s*0*(\d{1,3})(?:\s*UNICO)?\b/i);
-    if (matchCela) {
-      celaAtual = Number(matchCela[1]);
+    const numeroCela = extrairNumeroCela(texto);
+    if (numeroCela !== null) {
+      celaAtual = numeroCela;
       celas.push(celaAtual);
     }
     const matchTotal = texto.match(/TOTAL\s+CELA\s*\.*\s*:?\s*(\d+)/i);
@@ -85,10 +92,10 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
       continue;
     }
 
-    const cela = texto.match(/\bCELA\s*0*(\d{1,3})(?:\s*UNICO)?\b/i);
-    if (cela) {
+    const numeroCela = extrairNumeroCela(texto);
+    if (numeroCela !== null) {
       finalizarRegistro();
-      celaAtual = String(Number(cela[1])).padStart(3, '0');
+      celaAtual = String(numeroCela).padStart(3, '0');
       continue;
     }
 
