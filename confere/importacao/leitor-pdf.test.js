@@ -108,3 +108,36 @@ test('continua usando a cela anterior quando o interno aparece no início da pá
   assert.equal(registros.length, 1);
   assert.equal(registros[0].cela, '023');
 });
+
+test('não interpreta data de rodapé ou de outra coluna como data de entrada', () => {
+  const linhas = [
+    {
+      texto: 'REGISTRO FICTICIO 28/11/2026',
+      itens: [
+        { texto: 'REGISTRO FICTICIO', x: 30 },
+        { texto: '28/11/2026', x: 490 }
+      ]
+    }
+  ];
+  assert.deepEqual(extrairRegistrosDasLinhas(linhas, 595), []);
+});
+
+test('ignora cabeçalho e rodapé ao montar continuação de registro', () => {
+  const linhas = [
+    {
+      texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 },
+        { texto: 'ORIGEM', x: 318 },
+        { texto: 'SETOR', x: 430 }
+      ]
+    },
+    { texto: 'CONFERE PAVILHÃO A', y: 808, itens: [{ texto: 'CONFERE PAVILHÃO A', x: 230 }] },
+    { texto: '28/11/2026 Pag. 2/11', y: 37, itens: [{ texto: '28/11/2026 Pag. 2/11', x: 327 }] }
+  ];
+  const registros = extrairRegistrosDasLinhas(linhas, 595);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].nome, 'NOME FICTICIO');
+  assert.equal(registros[0].pagina, null);
+});
