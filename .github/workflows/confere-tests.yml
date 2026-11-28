@@ -55,7 +55,11 @@ jobs:
           const summary = report.metadata?.vulnerabilities || {};
           console.log('Auditoria isolada do CONFERE:', JSON.stringify(summary));
           for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
-            console.log(item.severity.toUpperCase() + ' | ' + name + ' | range=' + item.range);
+            console.log(item.severity.toUpperCase() + ' | ' + name + ' | range=' + item.range +
+              ' | fixAvailable=' + JSON.stringify(item.fixAvailable) +
+              ' | advisories=' + JSON.stringify((item.via || []).filter(v => typeof v === 'object').map(v => ({
+                title: v.title, url: v.url, range: v.range
+              }))));
           }
           NODE
       - name: Executar testes de segurança e autorização
