@@ -9,6 +9,7 @@ const {
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
+  identificarPaginasDuplicadas,
   aplicarPendenciasNaValidacao
 } = require('./leitor-pdf');
 
@@ -181,6 +182,37 @@ test('sinaliza nomes repetidos na mesma cela sem mesclar nem excluir registros',
     { nome: 'NOME REPETIDO', cela: '009', pagina: 2 },
     { nome: 'Nome Repetido', cela: '009', pagina: 3 }
   ])[0].indices.length, 3);
+});
+
+test('identifica páginas com conteúdo textual idêntico e informa os números', () => {
+  const hashA = 'a'.repeat(64);
+  const hashB = 'b'.repeat(64);
+  assert.deepEqual(identificarPaginasDuplicadas([
+    { numero: 1, hashTexto: hashA },
+    { numero: 2, hashTexto: hashB },
+    { numero: 3, hashTexto: hashA }
+  ]), [{
+    hashTexto: hashA,
+    paginas: [1, 3],
+    motivo: 'POSSIVEL_PAGINA_DUPLICADA'
+  }]);
+});
+
+test('ignora hash ausente ou inválido na conferência de páginas duplicadas', () => {
+  assert.deepEqual(identificarPaginasDuplicadas([
+    { numero: 1, hashTexto: '' },
+    { numero: 2, hashTexto: 'nao-e-hash' },
+    { numero: 3 }
+  ]), []);
+});
+
+test('página repetida gera pendência e bloqueia aprovação', () => {
+  const repetidas = identificarPaginasDuplicadas([
+    { numero: 2, hashTexto: 'c'.repeat(64) },
+    { numero: 8, hashTexto: 'c'.repeat(64) }
+  ]);
+  assert.equal(repetidas.length, 1);
+  assert.equal(aplicarPendenciasNaValidacao({ aprovado: true }, repetidas).aprovado, false);
 });
 
 test('não tenta concluir duplicidade quando a cela não foi identificada', () => {
