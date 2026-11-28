@@ -1,0 +1,29 @@
+name: Testes do CONFERE
+
+on:
+  push:
+    branches:
+      - feature/confere-pavilhoes
+    paths:
+      - 'confere/**'
+      - '.github/workflows/confere-tests.yml'
+  pull_request:
+    branches:
+      - feature/confere-pavilhoes
+      - dev-sistema-atendimento-v2-10
+
+jobs:
+  testes-seguranca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Executar testes de segurança e autorização
+        run: node --test confere/seguranca/*.test.js
+      - name: Verificar sintaxe dos módulos do CONFERE
+        run: |
+          find confere -name '*.js' -print0 | xargs -0 -n1 node --check
