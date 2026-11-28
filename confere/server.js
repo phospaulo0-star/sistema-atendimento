@@ -2,7 +2,7 @@
 
 const express = require('express');
 const { getConferePool } = require('./database/pool');
-const { criarServicoSessoes, criarMiddlewareSessao } = require('./seguranca/sessoes');
+const { criarServicoSessoes } = require('./seguranca/sessoes');
 const { criarRouterAuth } = require('./seguranca/rotas-auth');
 const { criarServicoSenhasDiarias } = require('./seguranca/senhas-diarias');
 const { criarRouterSenhaDiaria } = require('./seguranca/rotas-senha-diaria');
