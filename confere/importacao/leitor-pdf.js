@@ -127,12 +127,19 @@ function identificarLinhasComDataSemNome(linhas, larguraPagina = 595) {
         /TOTAL\s+CELA|TOTAL\s+PAVILH[ÃA]O/i.test(texto)) continue;
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
-    const dataItem = itens.find((item) =>
+    const itensComData = itens.filter((item) =>
       item.x >= limites.nome && item.x < limites.data &&
       /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(item.texto)
     );
-    if (!dataItem) continue;
-
+    if (itensComData.length === 0) continue;
+    if (itensComData.length > 1) {
+      pendencias.push({
+        pagina: Number.isInteger(linha.pagina) ? linha.pagina : null,
+        motivo: 'MULTIPLAS_DATAS_ENTRADA_NA_LINHA'
+      });
+      continue;
+    }
+    const dataItem = itensComData[0];
     const data = extrairDataBr(dataItem.texto);
     const nome = limparCampo(itens
       .filter((item) => item.x < limites.nome && item !== dataItem)
@@ -199,9 +206,16 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
     }
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
-    const dataItem = itens.find((item) => item.x >= limites.nome && item.x < limites.data && extrairDataBr(item.texto)?.valida);
-    const dataInvalida = itens.find((item) => item.x >= limites.nome && item.x < limites.data &&
-      /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(item.texto) && !extrairDataBr(item.texto)?.valida);
+    const itensComData = itens.filter((item) =>
+      item.x >= limites.nome && item.x < limites.data &&
+      /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(item.texto)
+    );
+    if (itensComData.length > 1) {
+      finalizarRegistro();
+      continue;
+    }
+    const dataItem = itensComData.find((item) => extrairDataBr(item.texto)?.valida);
+    const dataInvalida = itensComData.find((item) => !extrairDataBr(item.texto)?.valida);
     if (dataInvalida) {
       finalizarRegistro();
       continue;
