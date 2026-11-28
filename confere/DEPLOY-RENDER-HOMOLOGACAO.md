@@ -17,12 +17,12 @@ Não conectar este serviço ao Render do Sistema Atendimento atual. Não configu
 | Branch | `feature/confere-pavilhoes` |
 | Root Directory | raiz do repositório |
 | Runtime | Node |
-| Build Command | `npm install` |
-| Start Command | `npm run confere:start` |
-| Health check atual | TCP padrão do Render; configurar HTTP `/health` na área Settings do serviço |
+| Build Command | `npm install --prefix confere --omit=dev` |
+| Start Command | `node confere/server.js` |
+| Health check | HTTP `/health` (configurado no Render) |
 | Auto-Deploy | `Off` (mantido desligado para exigir publicação manual) |
 
-O serviço utiliza o `package.json` da raiz, mas inicia exclusivamente `confere/server.js`. O servidor principal `servidor.js` não é iniciado.
+O serviço instala as dependências exclusivas de `confere/package.json` e inicia exclusivamente `confere/server.js`. O servidor principal `servidor.js` e as dependências do pacote raiz não são iniciados/instalados por este comando.
 
 ## Variáveis de ambiente
 
@@ -40,7 +40,7 @@ Configurar no painel protegido do serviço, nunca no Git ou em mensagens:
 
 **Não configurar** `DATABASE_URL` do Sistema Atendimento no serviço CONFERE. Não reutilizar hostname, URL ou credenciais do banco principal. O pool rejeita hostname diferente do permitido e rejeita o mesmo hostname do banco principal quando `DATABASE_URL` está presente.
 
-A conexão da aplicação utiliza a role `confere_app` do Neon, limitada ao schema `confere`. Ela não é superusuário nem pode criar objetos no schema. Tem leitura, inclusão e atualização nas 25 tabelas atuais; a permissão de exclusão física foi revogada, inclusive por padrão para novas tabelas criadas pelo proprietário do schema.
+A conexão da aplicação utiliza a role `confere_app` do Neon, limitada ao schema `confere`. Ela não é superusuário nem pode criar objetos no schema. Tem leitura, inclusão e atualização nas 25 tabelas atuais; a permissão de exclusão física foi revogada, inclusive por padrão para novas tabelas criadas pelo proprietário do schema. A única exceção é `confere.tentativas_login`, onde DELETE é necessário para limpar tentativas de autenticação expiradas. Nenhuma tabela operacional permite exclusão física.
 
 ## Provisionamento inicial do administrador
 
@@ -65,16 +65,18 @@ O script bloqueia a criação se já houver qualquer usuário. Não executar nov
 - Nenhuma operação do domínio é liberada enquanto não houver endpoints protegidos por autorização e validação da senha diária.
 - O serviço não tem conexão com o banco principal nem com o serviço Render principal.
 
-## Estado do primeiro deploy
+## Estado do deploy atualizado (28/11/2026)
 
 - Serviço Render: `confere-pavilhoes-homologacao`
 - URL: https://confere-pavilhoes-homologacao.onrender.com
 - Branch: `feature/confere-pavilhoes`
-- Primeiro deploy: `dep-dc5iqm6c6qcc7397scn0`, status final `live`
-- Commit implantado: `b9e9ef6f4ea5e13b14584a8e8960219d82d03910`
-- Build: concluído; o processo `npm install` reportou 8 vulnerabilidades (7 moderadas e 1 alta), ainda sem identificação individual dos pacotes.
-- Servidor: os logs confirmaram `CONFERE isolado ouvindo na porta 10000`.
+- Blueprint: `CONFERE - Homologação` (`exs-dc5iu5gu01pc738u327g`), sincronização manual e auto-sync desligado.
+- Deploy atualizado: `dep-dc5ivr15efls73fnflc0`, status final `live`.
+- Commit do Blueprint: `2b23054ae4ed619fb686cfbafebf058e374d9a18`.
+- Build isolado: `npm install --prefix confere --omit=dev`; Render informou `found 0 vulnerabilities`.
+- Inicialização: `node confere/server.js`; logs confirmaram `CONFERE isolado ouvindo na porta 10000`.
+- Health check HTTP configurado em `/health`.
 - Conta de administrador: ainda não criada.
 - Nenhum dado real foi carregado.
 
-O serviço foi criado como homologação técnica. Não usar com dados reais até concluir a auditoria de dependências, o teste HTTP externo, o teste de autenticação e a criação segura do administrador.
+O serviço permanece em homologação técnica. A auditoria das dependências isoladas está sem alertas e o deploy está `live`, mas ainda é necessário testar a rota `/health` por HTTP externo, login/sessão/senha diária e provisionar o administrador com segurança. Não usar com dados reais ainda.
