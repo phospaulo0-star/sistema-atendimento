@@ -217,6 +217,39 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
   }));
 }
 
+function identificarRegistrosDuplicados(registros) {
+  const vistos = new Map();
+  const duplicidades = [];
+
+  for (let indice = 0; indice < (registros || []).length; indice += 1) {
+    const registro = registros[indice] || {};
+    const nome = limparCampo(registro.nome)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleUpperCase('pt-BR')
+      .replace(/[^A-Z0-9 ]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const cela = limparCampo(registro.cela);
+    if (!nome || !cela) continue;
+
+    const chave = nome + '|' + cela;
+    const anteriores = vistos.get(chave) || [];
+    if (anteriores.length) {
+      duplicidades.push({
+        indices: [...anteriores, indice],
+        paginas: [...new Set([...anteriores, indice]
+          .map((i) => registros[i]?.pagina)
+          .filter(Number.isInteger))],
+        motivo: 'POSSIVEL_DUPLICIDADE_NOME_E_CELA'
+      });
+    }
+    anteriores.push(indice);
+    vistos.set(chave, anteriores);
+  }
+  return duplicidades;
+}
+
 function aplicarPendenciasNaValidacao(validacao, linhasPendentes = []) {
   return {
     ...validacao,
@@ -295,6 +328,8 @@ async function extrairPdf(buffer) {
   const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
   const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);
+  const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
+  const pendenciasDeRevisao = [...linhasPendentes, ...duplicidades];
   const quantidadePorCela = new Map();
   for (const registro of registrosExtraidos) {
     if (!registro.cela) continue;
@@ -331,7 +366,9 @@ async function extrairPdf(buffer) {
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
     quantidadeLinhasPendentes: linhasPendentes.length,
     linhasPendentes,
-    validacaoTotais: aplicarPendenciasNaValidacao(validacaoTotais, linhasPendentes),
+    quantidadePossiveisDuplicidades: duplicidades.length,
+    possiveisDuplicidades: duplicidades,
+    validacaoTotais: aplicarPendenciasNaValidacao(validacaoTotais, pendenciasDeRevisao),
     hashArquivoSha256: crypto.createHash('sha256').update(buffer).digest('hex'),
     paginas
   };
@@ -344,6 +381,7 @@ module.exports = {
   identificarEstruturaDaPagina,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
+  identificarRegistrosDuplicados,
   extrairDataBr,
   aplicarPendenciasNaValidacao,
   extrairPdf
