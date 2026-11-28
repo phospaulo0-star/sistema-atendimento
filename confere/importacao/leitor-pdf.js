@@ -356,6 +356,9 @@ async function extrairPdf(buffer) {
       const linhasPendentes = identificarLinhasComDataSemNome(linhas, pagina.view[2] - pagina.view[0]);
       ultimaCela = estrutura.ultimaCela;
       const texto = linhas.map((linha) => linha.texto).join('\n');
+      const textoCorpo = linhas
+        .filter((linha) => !Number.isFinite(linha.y) || (linha.y >= 60 && linha.y <= 780))
+        .map((linha) => linha.texto).join('\n').trim();
       // O hash de duplicidade ignora cabeçalhos e rodapés, inclusive a numeração impressa da página.
       const textoCorpoParaHash = linhas
         .filter((linha) => !Number.isFinite(linha.y) || (linha.y >= 60 && linha.y <= 780))
@@ -367,7 +370,9 @@ async function extrairPdf(buffer) {
         numero,
         quantidadeCaracteres: texto.length,
         hashTexto: crypto.createHash('sha256').update(textoCorpoParaHash, 'utf8').digest('hex'),
-        textoExtraido: texto,\n        textoCorpo,\n        linhas,
+        textoExtraido: texto,
+        textoCorpo,
+        linhas,
         celasIdentificadas: estrutura.celas,
         totaisPorCela: estrutura.totais,
         registrosExtraidos,
@@ -391,7 +396,10 @@ async function extrairPdf(buffer) {
   }
   const totais = [...totaisPorCela].map(([cela, quantidade]) => ({ cela, quantidade }));
   const registrosExtraidos = paginas.flatMap((pagina) => pagina.registrosExtraidos);
-  const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);\n  const pendenciasSequenciaPaginas = identificarSequenciaPaginas(paginas);\n  const paginasSemTextoUtil = identificarPaginasSemTextoUtil(paginas);\n  const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
+  const linhasPendentes = paginas.flatMap((pagina) => pagina.linhasPendentes);
+  const pendenciasSequenciaPaginas = identificarSequenciaPaginas(paginas);
+  const paginasSemTextoUtil = identificarPaginasSemTextoUtil(paginas);
+  const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
   const paginasDuplicadas = identificarPaginasDuplicadas(paginas);
   const pendenciasDeRevisao = [...linhasPendentes, ...pendenciasSequenciaPaginas, ...paginasSemTextoUtil, ...duplicidades, ...paginasDuplicadas];
   const quantidadePorCela = new Map();
@@ -423,7 +431,11 @@ async function extrairPdf(buffer) {
     nomeMotor: 'pdfjs-dist',
     versaoMotor: '4.10.38',
     quantidadePaginas: paginas.length,
-    quantidadePaginasSemTexto: paginasSemTexto.length,\n    paginasSemTexto,\n    quantidadePaginasSemTextoUtil: paginasSemTextoUtil.length,\n    paginasSemTextoUtil: paginasSemTextoUtil.map((item) => item.pagina),\n    pendenciasSequenciaPaginas,
+    quantidadePaginasSemTexto: paginasSemTexto.length,
+    paginasSemTexto,
+    quantidadePaginasSemTextoUtil: paginasSemTextoUtil.length,
+    paginasSemTextoUtil: paginasSemTextoUtil.map((item) => item.pagina),
+    pendenciasSequenciaPaginas,
     celasIdentificadas: celas,
     totaisDeclaradosPorCela: totais,
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
@@ -447,7 +459,10 @@ module.exports = {
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
-  identificarPaginasDuplicadas,\n  identificarSequenciaPaginas,\n  identificarPaginasSemTextoUtil,\n  extrairDataBr,
+  identificarPaginasDuplicadas,
+  identificarSequenciaPaginas,
+  identificarPaginasSemTextoUtil,
+  extrairDataBr,
   aplicarPendenciasNaValidacao,
   extrairPdf
 };
