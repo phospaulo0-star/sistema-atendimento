@@ -122,6 +122,22 @@ test('separa nome, data, procedência e setor por posição horizontal', () => {
   assert.equal(Object.hasOwn(registros[0], 'rgi'), false);
 });
 
+test('separa setor de trabalho a partir do limite horizontal validado do PDF A4', () => {
+  const registros = extrairRegistrosDasLinhas([{
+    pagina: 1,
+    texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+    itens: [
+      { texto: 'NOME FICTICIO', x: 30 },
+      { texto: '18/12/2025', x: 255 },
+      { texto: 'ORIGEM', x: 318 },
+      { texto: 'SETOR', x: 428 }
+    ]
+  }], 595.5);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].procedencia, 'ORIGEM');
+  assert.equal(registros[0].setorTrabalho, 'SETOR');
+});
+
 test('mantém cela corrente e anexa continuação de setor em linha seguinte', () => {
   const linhas = [
     { texto: 'CELA 007', itens: [{ texto: 'CELA 007', x: 30 }] },
