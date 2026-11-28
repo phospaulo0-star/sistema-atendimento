@@ -50,6 +50,36 @@ test('identifica cabeçalhos de cela e totais impressos', () => {
   assert.equal(resultado.ultimaCela, 2);
 });
 
+test('não aceita cela zero como cabeçalho válido', () => {
+  const resultado = identificarEstruturaDaPagina([{
+    texto: 'CELA 000',
+    itens: [
+      { texto: 'CELA', x: 31 },
+      { texto: '000', x: 66 }
+    ]
+  }]);
+  assert.deepEqual(resultado.celas, []);
+  assert.deepEqual(resultado.pendenciasEstrutura, [{
+    pagina: null,
+    motivo: 'CABECALHO_CELA_AMBIGUO_OU_INVALIDO'
+  }]);
+  assert.equal(resultado.ultimaCela, null);
+});
+
+test('bloqueia cabeçalho de cela com mais de um número candidato', () => {
+  const resultado = identificarEstruturaDaPagina([{
+    texto: 'CELA 014 015',
+    itens: [
+      { texto: 'CELA', x: 31 },
+      { texto: '014', x: 66 },
+      { texto: '015', x: 90 }
+    ]
+  }]);
+  assert.deepEqual(resultado.celas, []);
+  assert.equal(resultado.pendenciasEstrutura[0].motivo, 'CABECALHO_CELA_AMBIGUO_OU_INVALIDO');
+  assert.equal(resultado.ultimaCela, null);
+});
+
 test('mantém a cela da página anterior e associa corretamente o total na página seguinte', () => {
   const pagina1 = identificarEstruturaDaPagina([
     {
