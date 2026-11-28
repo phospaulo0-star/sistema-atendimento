@@ -138,7 +138,7 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
   const limites = {
     nome: larguraPagina * 0.42,
     data: larguraPagina * 0.53,
-    procedencia: larguraPagina * 0.72
+    procedencia: larguraPagina * 0.7187
   };
 
   function finalizarRegistro() {
