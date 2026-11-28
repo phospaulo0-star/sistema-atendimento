@@ -43,6 +43,21 @@ jobs:
             ].join(' | '));
           }
           NODE
+      - name: Preparar lock temporário das dependências isoladas do CONFERE
+        run: npm install --prefix confere --package-lock-only --ignore-scripts --no-audit
+      - name: Auditar somente as dependências do CONFERE
+        shell: bash
+        run: |
+          npm audit --prefix confere --json > "$RUNNER_TEMP/confere-audit.json" || true
+          node - "$RUNNER_TEMP/confere-audit.json" <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const summary = report.metadata?.vulnerabilities || {};
+          console.log('Auditoria isolada do CONFERE:', JSON.stringify(summary));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log(item.severity.toUpperCase() + ' | ' + name + ' | range=' + item.range);
+          }
+          NODE
       - name: Executar testes de segurança e autorização
         run: node --test confere/seguranca/*.test.js
       - name: Verificar sintaxe dos módulos do CONFERE
