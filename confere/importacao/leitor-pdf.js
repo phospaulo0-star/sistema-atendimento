@@ -265,6 +265,36 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
   return { divergenciasTotais, registrosSemCela, quantidadePorCela };
 }
 
+function validarTotalGeralPavilhao(totalDeclarado, somaTotaisCelas, totalRegistros) {
+  const pendencias = [];
+  if (!Number.isInteger(totalDeclarado) || totalDeclarado < 0) {
+    pendencias.push({
+      motivo: 'TOTAL_PAVILHAO_NAO_INFORMADO',
+      declarado: null,
+      somaTotaisCelas,
+      totalRegistros
+    });
+    return { aprovado: false, pendencias };
+  }
+  if (somaTotaisCelas !== totalDeclarado) {
+    pendencias.push({
+      motivo: 'SOMA_CELAS_DIVERGENTE_TOTAL_PAVILHAO',
+      declarado: totalDeclarado,
+      somaTotaisCelas,
+      totalRegistros
+    });
+  }
+  if (totalRegistros !== totalDeclarado) {
+    pendencias.push({
+      motivo: 'QUANTIDADE_REGISTROS_DIVERGENTE_TOTAL_PAVILHAO',
+      declarado: totalDeclarado,
+      somaTotaisCelas,
+      totalRegistros
+    });
+  }
+  return { aprovado: pendencias.length === 0, pendencias };
+}
+
 function identificarRegistrosDuplicados(registros) {
   const grupos = new Map();
 
@@ -469,15 +499,19 @@ async function extrairPdf(buffer) {
     .match(/TOTAL\s+PAVILH[ÃA]O\s*:?\s*(\d+)/i);
   const totalPavilhaoDeclarado = textoTotalPavilhao ? Number(textoTotalPavilhao[1]) : null;
   const somaTotaisCelas = totais.reduce((soma, total) => soma + total.quantidade, 0);
+  const validacaoTotalGeral = validarTotalGeralPavilhao(
+    totalPavilhaoDeclarado,
+    somaTotaisCelas,
+    registrosExtraidos.length
+  );
   const validacaoTotais = {
     totalPavilhaoDeclarado,
     totalExtraido: registrosExtraidos.length,
     somaTotaisCelas,
     divergenciasTotais,
+    pendenciasTotalGeral: validacaoTotalGeral.pendencias,
     aprovado: paginasSemTexto.length === 0 && divergenciasTotais.length === 0 &&
-      registrosSemCela.length === 0 && totalPavilhaoDeclarado !== null &&
-      somaTotaisCelas === totalPavilhaoDeclarado &&
-      registrosExtraidos.length === totalPavilhaoDeclarado
+      registrosSemCela.length === 0 && validacaoTotalGeral.aprovado
   };
   return {
     nomeMotor: 'pdfjs-dist',
