@@ -7,6 +7,7 @@ const {
   identificarEstruturaDaPagina,
   validarTotaisPorCela,
   validarTotalGeralPavilhao,
+  extrairTotalGeralDeclarado,
   extrairPdf,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
@@ -178,6 +179,40 @@ test('detecta divergência quando o total declarado da cela não corresponde aos
     extraido: 1,
     motivo: 'DIVERGENCIA_TOTAL_CELA'
   }]);
+});
+
+test('extrai total geral declarado em linha própria', () => {
+  assert.deepEqual(extrairTotalGeralDeclarado([
+    { pagina: 11, texto: 'TOTAL PAVILHÃO: 400' }
+  ]), {
+    valor: 400,
+    declaracoes: [{ valor: 400, pagina: 11 }],
+    pendencias: []
+  });
+});
+
+test('aceita repetição do mesmo total geral em páginas distintas', () => {
+  const resultado = extrairTotalGeralDeclarado([
+    { pagina: 10, texto: 'TOTAL PAVILHÃO: 400' },
+    { pagina: 11, texto: 'TOTAL PAVILHÃO: 400' }
+  ]);
+  assert.equal(resultado.valor, 400);
+  assert.equal(resultado.pendencias.length, 0);
+});
+
+test('bloqueia declarações conflitantes de total geral', () => {
+  const resultado = extrairTotalGeralDeclarado([
+    { pagina: 10, texto: 'TOTAL PAVILHÃO: 400' },
+    { pagina: 11, texto: 'TOTAL PAVILHÃO: 399' }
+  ]);
+  assert.equal(resultado.valor, null);
+  assert.equal(resultado.pendencias[0].motivo, 'DECLARACOES_TOTAL_PAVILHAO_DIVERGENTES');
+});
+
+test('não aceita ausência do total geral declarado', () => {
+  const resultado = extrairTotalGeralDeclarado([{ pagina: 11, texto: 'FIM DO RELATÓRIO' }]);
+  assert.equal(resultado.valor, null);
+  assert.equal(resultado.pendencias[0].motivo, 'TOTAL_PAVILHAO_NAO_INFORMADO');
 });
 
 test('aprova total geral somente quando soma das celas e registros coincidem', () => {
