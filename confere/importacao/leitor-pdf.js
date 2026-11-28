@@ -217,6 +217,50 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
   }));
 }
 
+function validarTotaisPorCela(totais, registros) {
+  const quantidadePorCela = new Map();
+  const celasDeclaradas = new Set((totais || [])
+    .filter((total) => total?.cela !== null && total?.cela !== undefined)
+    .map((total) => String(total.cela).padStart(3, '0')));
+
+  for (const registro of registros || []) {
+    const cela = limparCampo(registro?.cela);
+    if (!cela) continue;
+    quantidadePorCela.set(cela, (quantidadePorCela.get(cela) || 0) + 1);
+  }
+
+  const divergenciasTotais = (totais || []).filter((total) =>
+    total.cela === null || (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0) !== total.quantidade
+  ).map((total) => ({
+    cela: total.cela === null ? null : String(total.cela).padStart(3, '0'),
+    declarado: total.quantidade,
+    extraido: total.cela === null ? null : (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0),
+    motivo: 'DIVERGENCIA_TOTAL_CELA'
+  }));
+
+  for (const [cela, extraido] of quantidadePorCela) {
+    if (!celasDeclaradas.has(cela)) {
+      divergenciasTotais.push({
+        cela,
+        declarado: null,
+        extraido,
+        motivo: 'TOTAL_CELA_NAO_INFORMADO'
+      });
+    }
+  }
+
+  const registrosSemCela = (registros || [])
+    .map((registro, indice) => ({ registro, indice }))
+    .filter(({ registro }) => !limparCampo(registro?.cela))
+    .map(({ registro, indice }) => ({
+      indice,
+      pagina: Number.isInteger(registro?.pagina) ? registro.pagina : null,
+      motivo: 'REGISTRO_SEM_CELA'
+    }));
+
+  return { divergenciasTotais, registrosSemCela, quantidadePorCela };
+}
+
 function identificarRegistrosDuplicados(registros) {
   const grupos = new Map();
 
@@ -406,19 +450,17 @@ async function extrairPdf(buffer) {
   const paginasSemTextoUtil = identificarPaginasSemTextoUtil(paginas);
   const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
   const paginasDuplicadas = identificarPaginasDuplicadas(paginas);
-  const pendenciasDeRevisao = [...linhasPendentes, ...pendenciasSequenciaPaginas, ...paginasSemTextoUtil, ...duplicidades, ...paginasDuplicadas];
-  const quantidadePorCela = new Map();
-  for (const registro of registrosExtraidos) {
-    if (!registro.cela) continue;
-    quantidadePorCela.set(registro.cela, (quantidadePorCela.get(registro.cela) || 0) + 1);
-  }
-  const divergenciasTotais = totais.filter((total) =>
-    total.cela === null || (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0) !== total.quantidade
-  ).map((total) => ({
-    cela: total.cela === null ? null : String(total.cela).padStart(3, '0'),
-    declarado: total.quantidade,
-    extraido: total.cela === null ? null : (quantidadePorCela.get(String(total.cela).padStart(3, '0')) || 0)
-  }));
+  const validacaoCelas = validarTotaisPorCela(totais, registrosExtraidos);
+  const divergenciasTotais = validacaoCelas.divergenciasTotais;
+  const registrosSemCela = validacaoCelas.registrosSemCela;
+  const pendenciasDeRevisao = [
+    ...linhasPendentes,
+    ...pendenciasSequenciaPaginas,
+    ...paginasSemTextoUtil,
+    ...duplicidades,
+    ...paginasDuplicadas,
+    ...registrosSemCela
+  ];
   const textoTotalPavilhao = paginas.flatMap((pagina) => pagina.linhas).map((linha) => linha.texto).join(' ')
     .match(/TOTAL\s+PAVILH[ÃA]O\s*:?\s*(\d+)/i);
   const totalPavilhaoDeclarado = textoTotalPavilhao ? Number(textoTotalPavilhao[1]) : null;
@@ -429,7 +471,8 @@ async function extrairPdf(buffer) {
     somaTotaisCelas,
     divergenciasTotais,
     aprovado: paginasSemTexto.length === 0 && divergenciasTotais.length === 0 &&
-      totalPavilhaoDeclarado !== null && somaTotaisCelas === totalPavilhaoDeclarado &&
+      registrosSemCela.length === 0 && totalPavilhaoDeclarado !== null &&
+      somaTotaisCelas === totalPavilhaoDeclarado &&
       registrosExtraidos.length === totalPavilhaoDeclarado
   };
   return {
@@ -443,6 +486,9 @@ async function extrairPdf(buffer) {
     pendenciasSequenciaPaginas,
     celasIdentificadas: celas,
     totaisDeclaradosPorCela: totais,
+    divergenciasTotais,
+    quantidadeRegistrosSemCela: registrosSemCela.length,
+    registrosSemCela,
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
     quantidadeRegistrosSemProcedencia: registrosSemProcedencia.length,
     quantidadeRegistrosSemSetorTrabalho: registrosSemSetorTrabalho.length,
@@ -463,6 +509,7 @@ module.exports = {
   MAX_PDF_PAGES,
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
+  validarTotaisPorCela,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
