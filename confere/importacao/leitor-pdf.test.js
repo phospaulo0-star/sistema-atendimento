@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {
   agruparItensEmLinhas,
   identificarEstruturaDaPagina,
+  validarTotaisPorCela,
   extrairPdf,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
@@ -45,6 +46,54 @@ test('identifica cabeçalhos de cela e totais impressos', () => {
     { cela: 2, quantidade: 10 }
   ]);
   assert.equal(resultado.ultimaCela, 2);
+});
+
+test('confere totais por cela e identifica cela extraída sem total declarado', () => {
+  const resultado = validarTotaisPorCela(
+    [{ cela: 1, quantidade: 2 }, { cela: 2, quantidade: 1 }],
+    [
+      { cela: '001', nome: 'Nome fictício 1' },
+      { cela: '001', nome: 'Nome fictício 2' },
+      { cela: '002', nome: 'Nome fictício 3' },
+      { cela: '003', nome: 'Nome fictício 4', pagina: 3 }
+    ]
+  );
+  assert.deepEqual(resultado.divergenciasTotais, [{
+    cela: '003',
+    declarado: null,
+    extraido: 1,
+    motivo: 'TOTAL_CELA_NAO_INFORMADO'
+  }]);
+  assert.deepEqual(resultado.registrosSemCela, []);
+});
+
+test('identifica registro sem cela e impede validação silenciosa', () => {
+  const resultado = validarTotaisPorCela(
+    [{ cela: 1, quantidade: 1 }],
+    [
+      { cela: '001', nome: 'Nome fictício 1' },
+      { cela: null, nome: 'Nome fictício 2', pagina: 4 }
+    ]
+  );
+  assert.deepEqual(resultado.registrosSemCela, [{
+    indice: 1,
+    pagina: 4,
+    motivo: 'REGISTRO_SEM_CELA'
+  }]);
+  assert.equal(resultado.divergenciasTotais.length, 0);
+});
+
+test('detecta divergência quando o total declarado da cela não corresponde aos registros', () => {
+  const resultado = validarTotaisPorCela(
+    [{ cela: 7, quantidade: 2 }],
+    [{ cela: '007', nome: 'Nome fictício' }]
+  );
+  assert.deepEqual(resultado.divergenciasTotais, [{
+    cela: '007',
+    declarado: 2,
+    extraido: 1,
+    motivo: 'DIVERGENCIA_TOTAL_CELA'
+  }]);
 });
 
 test('bloqueia aprovação quando existe linha pendente', () => {
