@@ -47,6 +47,85 @@ function identificarEstruturaDaPagina(linhas) {
   return { celas, totais };
 }
 
+
+function limparCampo(valor) {
+  return String(valor || '').replace(/\\s+/g, ' ').trim();
+}
+
+function extrairRegistrosDasLinhas(linhas, larguraPagina = 595) {
+  const registros = [];
+  let celaAtual = null;
+  let registroAtual = null;
+  const limites = {
+    nome: larguraPagina * 0.42,
+    data: larguraPagina * 0.53,
+    procedencia: larguraPagina * 0.72
+  };
+
+  function finalizarRegistro() {
+    if (!registroAtual) return;
+    registroAtual.nome = limparCampo(registroAtual.nome);
+    registroAtual.procedencia = limparCampo(registroAtual.procedencia);
+    registroAtual.setorTrabalho = limparCampo(registroAtual.setorTrabalho);
+    if (registroAtual.nome && registroAtual.dataEntrada) registros.push(registroAtual);
+    registroAtual = null;
+  }
+
+  for (const linha of linhas || []) {
+    const texto = limparCampo(linha.texto);
+    if (!texto) continue;
+
+    const cela = texto.match(/\\bCELA\\s*0*(\\d{1,3})(?:\\s*UNICO)?\\b/i);
+    if (cela) {
+      finalizarRegistro();
+      celaAtual = String(Number(cela[1])).padStart(3, '0');
+      continue;
+    }
+
+    if (/TOTAL\\s+CELA/i.test(texto) || /Interno\\(a\\)|Dt Entrada|Procedência|Setor Trabalho/i.test(texto)) {
+      finalizarRegistro();
+      continue;
+    }
+
+    const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
+    const dataItem = itens.find((item) => /\\b\\d{2}\\/\\d{2}\\/\\d{4}\\b/.test(item.texto));
+    if (dataItem) {
+      finalizarRegistro();
+      const dataEntrada = dataItem.texto.match(/\\b\\d{2}\\/\\d{2}\\/\\d{4}\\b/)[0];
+      const nome = itens.filter((item) => item.x < limites.nome && item !== dataItem).map((item) => item.texto).join(' ');
+      const procedencia = itens.filter((item) => item.x >= limites.data && item.x < limites.procedencia && item !== dataItem).map((item) => item.texto).join(' ');
+      const setorTrabalho = itens.filter((item) => item.x >= limites.procedencia).map((item) => item.texto).join(' ');
+      registroAtual = {
+        cela: celaAtual,
+        nome,
+        dataEntrada,
+        procedencia,
+        setorTrabalho,
+        pagina: linha.pagina || null,
+        revisaoObrigatoria: true
+      };
+      continue;
+    }
+
+    if (registroAtual) {
+      const nomeContinua = itens.filter((item) => item.x < limites.nome).map((item) => item.texto).join(' ');
+      const procedenciaContinua = itens.filter((item) => item.x >= limites.data && item.x < limites.procedencia).map((item) => item.texto).join(' ');
+      const setorContinua = itens.filter((item) => item.x >= limites.procedencia).map((item) => item.texto).join(' ');
+      if (nomeContinua) registroAtual.nome += ' ' + nomeContinua;
+      if (procedenciaContinua) registroAtual.procedencia += ' ' + procedenciaContinua;
+      if (setorContinua) registroAtual.setorTrabalho += ' ' + setorContinua;
+    }
+  }
+
+  finalizarRegistro();
+  return registros.map((registro) => ({
+    ...registro,
+    nome: limparCampo(registro.nome),
+    procedencia: limparCampo(registro.procedencia),
+    setorTrabalho: limparCampo(registro.setorTrabalho)
+  }));
+}
+
 async function extrairPdf(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
     throw new TypeError('O arquivo PDF está vazio ou inválido.');
