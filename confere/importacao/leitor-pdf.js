@@ -88,13 +88,13 @@ function identificarLinhasComDataSemNome(linhas, larguraPagina = 595) {
     const texto = limparCampo(linha.texto);
     if (!texto ||
         (Number.isFinite(linha.y) && (linha.y < 60 || linha.y > 780)) ||
-        /CONFERE|PAVILH[ÃA]O\\s+[A-Z]|INTERNO\\(A\\)|DT\\s*ENTRADA|PROCED[ÊE]NCIA|SETOR\\s+TRABALHO|\\bPAG\\.\\s*\\d+/i.test(texto) ||
-        /TOTAL\\s+CELA|TOTAL\\s+PAVILH[ÃA]O/i.test(texto)) continue;
+        /CONFERE|PAVILH[ÃA]O\s+[A-Z]|INTERNO\(A\)|DT\s*ENTRADA|PROCED[ÊE]NCIA|SETOR\s+TRABALHO|\bPAG\.\s*\d+/i.test(texto) ||
+        /TOTAL\s+CELA|TOTAL\s+PAVILH[ÃA]O/i.test(texto)) continue;
 
     const itens = (linha.itens || []).slice().sort((a, b) => a.x - b.x);
     const dataItem = itens.find((item) =>
       item.x >= limites.nome && item.x < limites.data &&
-      /\\b\\d{2}\\/\\d{2}\\/\\d{4}\\b/.test(item.texto)
+      /\b\d{2}\/\d{2}\/\d{4}\b/.test(item.texto)
     );
     if (!dataItem) continue;
 
