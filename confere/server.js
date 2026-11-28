@@ -4,6 +4,8 @@ const express = require('express');
 const { getConferePool } = require('./database/pool');
 const { criarServicoSessoes, criarMiddlewareSessao } = require('./seguranca/sessoes');
 const { criarRouterAuth } = require('./seguranca/rotas-auth');
+const { criarServicoSenhasDiarias } = require('./seguranca/senhas-diarias');
+const { criarRouterSenhaDiaria } = require('./seguranca/rotas-senha-diaria');
 
 function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   const app = express();
@@ -12,12 +14,21 @@ function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   app.use(express.json({ limit: '20kb', strict: true }));
 
   const sessoes = criarServicoSessoes({ pool });
+  const senhasDiarias = criarServicoSenhasDiarias({ pool });
   app.use('/auth', criarRouterAuth({
     express,
     pool,
     sessoes,
     appOrigin: process.env.CONFERE_APP_ORIGIN,
     segredoRateLimit: process.env.CONFERE_RATE_LIMIT_SECRET
+  }));
+
+  app.use('/daily-password', criarRouterSenhaDiaria({
+    express,
+    pool,
+    sessoes,
+    servico: senhasDiarias,
+    appOrigin: process.env.CONFERE_APP_ORIGIN
   }));
 
   app.get('/health', (_req, res) => {
