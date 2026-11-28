@@ -171,6 +171,22 @@ test('rejeita identificadores de cela inválidos em registros e totais', () => {
   ));
 });
 
+test('rejeita subtotal com quantidade ausente ou vazia', () => {
+  const resultado = validarTotaisPorCela([
+    { cela: '001', quantidade: null },
+    { cela: '002', quantidade: '' },
+    { cela: '003', quantidade: 0 }
+  ], [], ['001', '002', '003']);
+  assert.equal(resultado.totaisDeclaradosPorCela.size, 1);
+  assert.equal(resultado.totaisDeclaradosPorCela.get('003'), 0);
+  assert.ok(resultado.divergenciasTotais.some((item) =>
+    item.motivo === 'TOTAL_CELA_INVALIDO_OU_SEM_IDENTIFICACAO'
+  ));
+  assert.equal(resultado.divergenciasTotais.filter((item) =>
+    item.motivo === 'TOTAL_CELA_NAO_INFORMADO'
+  ).length, 2);
+});
+
 test('identifica registro sem cela e impede validação silenciosa', () => {
   const resultado = validarTotaisPorCela(
     [{ cela: 1, quantidade: 1 }],
