@@ -22,7 +22,15 @@ test('agrupa itens do PDF por linha e ordena da esquerda para a direita', () => 
 
 test('identifica cabeçalhos de cela e totais impressos', () => {
   const resultado = identificarEstruturaDaPagina([
-    { texto: 'CELA SOLARIO 001 UNICO' },
+    {
+      texto: 'CELA SOLARIO 001 UNICO',
+      itens: [
+        { texto: 'CELA', x: 31 },
+        { texto: 'SOLARIO', x: 34 },
+        { texto: '001', x: 66 },
+        { texto: 'UNICO', x: 82 }
+      ]
+    },
     { texto: 'TOTAL CELA....: 12' },
     { texto: 'CELA 002' },
     { texto: 'TOTAL CELA....: 10' }
