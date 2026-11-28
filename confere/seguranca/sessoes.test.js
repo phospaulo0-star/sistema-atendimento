@@ -37,7 +37,7 @@ test('cookie é HttpOnly, Secure, SameSite=Lax e persistente', () => {
   assert.equal(options.sameSite, 'lax');
   assert.equal(options.path, '/');
   assert.ok(options.maxAge > 0);
-  assert.ok(options.maxAge >= 9 * 365 * 24 * 60 * 60 * 1000);
+  assert.equal(options.maxAge, 400 * 24 * 60 * 60 * 1000);
 });
 
 test('leitura do cookie lida com vários cookies e caracteres codificados', () => {
