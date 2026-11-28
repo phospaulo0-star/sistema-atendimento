@@ -293,6 +293,45 @@ function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
   return { divergenciasTotais, registrosSemCela, quantidadePorCela, totaisDeclaradosPorCela };
 }
 
+function validarTotalGeralPavilhao(totalDeclarado, somaTotaisCelas, totalRegistros) {
+  const pendencias = [];
+  if (!Number.isInteger(totalDeclarado) || totalDeclarado < 0) {
+    pendencias.push({ motivo: 'TOTAL_PAVILHAO_NAO_INFORMADO' });
+  } else {
+    if (somaTotaisCelas !== totalDeclarado) pendencias.push({
+      motivo: 'SOMA_CELAS_DIVERGENTE_TOTAL_PAVILHAO', totalDeclarado, somaTotaisCelas
+    });
+    if (totalRegistros !== totalDeclarado) pendencias.push({
+      motivo: 'QUANTIDADE_REGISTROS_DIVERGENTE_TOTAL_PAVILHAO', totalDeclarado, totalRegistros
+    });
+  }
+  return { aprovado: pendencias.length === 0, pendencias };
+}
+
+function extrairTotalGeralDeclarado(linhas) {
+  const declaracoes = [];
+  for (const linha of linhas || []) {
+    const texto = String(linha?.texto || '').replace(/\\s+/g, ' ').trim();
+    for (const match of texto.matchAll(/\\bTOTAL\\s+PAVILH[ÃA]O\\s*:?\\s*(\\d+)\\b/gi)) {
+      declaracoes.push({
+        valor: Number(match[1]),
+        pagina: Number.isInteger(linha?.pagina) ? linha.pagina : null
+      });
+    }
+  }
+  const valoresUnicos = [...new Set(declaracoes.map((item) => item.valor))];
+  const pendencias = declaracoes.length === 0
+    ? [{ motivo: 'TOTAL_PAVILHAO_NAO_INFORMADO' }]
+    : valoresUnicos.length > 1
+      ? [{ motivo: 'DECLARACOES_TOTAL_PAVILHAO_DIVERGENTES', declaracoes }]
+      : [];
+  return {
+    valor: valoresUnicos.length === 1 ? valoresUnicos[0] : null,
+    declaracoes,
+    pendencias
+  };
+}
+
 function identificarRegistrosDuplicados(registros) {
   const grupos = new Map();
 
@@ -485,17 +524,20 @@ async function extrairPdf(buffer) {
   const validacaoCelas = validarTotaisPorCela(totais, registrosExtraidos, celas);
   const divergenciasTotais = validacaoCelas.divergenciasTotais;
   const registrosSemCela = validacaoCelas.registrosSemCela;
+  const linhasDoPdf = paginas.flatMap((pagina) =>
+    pagina.linhas.map((linha) => ({ ...linha, pagina: pagina.numero }))
+  );
+  const extracaoTotalGeral = extrairTotalGeralDeclarado(linhasDoPdf);
+  const totalPavilhaoDeclarado = extracaoTotalGeral.valor;
   const pendenciasDeRevisao = [
     ...linhasPendentes,
     ...pendenciasSequenciaPaginas,
     ...paginasSemTextoUtil,
     ...duplicidades,
     ...paginasDuplicadas,
-    ...registrosSemCela
+    ...registrosSemCela,
+    ...extracaoTotalGeral.pendencias
   ];
-  const textoTotalPavilhao = paginas.flatMap((pagina) => pagina.linhas).map((linha) => linha.texto).join(' ')
-    .match(/TOTAL\s+PAVILH[ÃA]O\s*:?\s*(\d+)/i);
-  const totalPavilhaoDeclarado = textoTotalPavilhao ? Number(textoTotalPavilhao[1]) : null;
   const somaTotaisCelas = totais.reduce((soma, total) => soma + total.quantidade, 0);
   const validacaoTotalGeral = validarTotalGeralPavilhao(
     totalPavilhaoDeclarado,
@@ -507,7 +549,7 @@ async function extrairPdf(buffer) {
     totalExtraido: registrosExtraidos.length,
     somaTotaisCelas,
     divergenciasTotais,
-    pendenciasTotalGeral: validacaoTotalGeral.pendencias,
+    pendenciasTotalGeral: [...extracaoTotalGeral.pendencias, ...validacaoTotalGeral.pendencias],
     aprovado: paginasSemTexto.length === 0 && divergenciasTotais.length === 0 &&
       registrosSemCela.length === 0 && validacaoTotalGeral.aprovado
   };
@@ -547,6 +589,7 @@ module.exports = {
   identificarEstruturaDaPagina,
   validarTotaisPorCela,
   validarTotalGeralPavilhao,
+  extrairTotalGeralDeclarado,
   extrairRegistrosDasLinhas,
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
