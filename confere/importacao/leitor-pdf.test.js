@@ -47,3 +47,46 @@ test('não exige nem cria campo RGI na extração', () => {
   ]);
   assert.equal(Object.hasOwn(linhas[0], 'rgi'), false);
 });
+
+test('separa nome, data, procedência e setor por posição horizontal', () => {
+  const linhas = [
+    {
+      texto: 'NOME FICTICIO 18/12/2025 ORIGEM FICTICIA SETOR FICTICIO',
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 },
+        { texto: 'ORIGEM FICTICIA', x: 318 },
+        { texto: 'SETOR FICTICIO', x: 430 }
+      ]
+    }
+  ];
+  const registros = extrairRegistrosDasLinhas(linhas, 595);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].cela, null);
+  assert.equal(registros[0].dataEntrada, '18/12/2025');
+  assert.equal(registros[0].procedencia, 'ORIGEM FICTICIA');
+  assert.equal(registros[0].setorTrabalho, 'SETOR FICTICIO');
+  assert.equal(registros[0].revisaoObrigatoria, true);
+  assert.equal(Object.hasOwn(registros[0], 'rgi'), false);
+});
+
+test('mantém cela corrente e anexa continuação de setor em linha seguinte', () => {
+  const linhas = [
+    { texto: 'CELA 007', itens: [{ texto: 'CELA 007', x: 30 }] },
+    {
+      texto: 'NOME FICTICIO 18/12/2025 ORIGEM SETOR',
+      itens: [
+        { texto: 'NOME FICTICIO', x: 30 },
+        { texto: '18/12/2025', x: 255 },
+        { texto: 'ORIGEM', x: 318 },
+        { texto: 'SETOR', x: 430 }
+      ]
+    },
+    { texto: 'CONTINUAÇÃO DO SETOR', itens: [{ texto: 'CONTINUAÇÃO DO SETOR', x: 430 }] },
+    { texto: 'TOTAL CELA....: 1', itens: [{ texto: 'TOTAL CELA....: 1', x: 30 }] }
+  ];
+  const registros = extrairRegistrosDasLinhas(linhas, 595);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].cela, '007');
+  assert.equal(registros[0].setorTrabalho, 'SETOR CONTINUAÇÃO DO SETOR');
+});
