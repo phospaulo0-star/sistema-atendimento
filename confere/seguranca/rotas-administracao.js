@@ -46,8 +46,10 @@ function criarRouterAdministracao({ express, pool, sessoes, appOrigin }) {
   });
 
   router.post('/users', origem, sessaoMiddleware, somenteAdministrador, async (req, res, next) => {
-    const client = await pool.connect();
+    let client;
+    let transacaoIniciada = false;
     try {
+      client = await pool.connect();
       const login = typeof req.body?.login === 'string' ? req.body.login.trim().toLowerCase() : '';
       const nome = typeof req.body?.nomeExibicao === 'string' ? req.body.nomeExibicao.trim() : '';
       const senha = typeof req.body?.senhaInicial === 'string' ? req.body.senhaInicial : '';
@@ -67,11 +69,13 @@ function criarRouterAdministracao({ express, pool, sessoes, appOrigin }) {
 
       const senhaHash = await gerarHashSenha(senha);
       await client.query('BEGIN');
+      transacaoIniciada = true;
       const areas = codigos.length
         ? await client.query('SELECT id, codigo FROM confere.areas WHERE codigo = ANY($1::text[]) AND ativa = TRUE FOR SHARE', [codigos])
         : { rows: [] };
       if (areas.rows.length !== codigos.length) {
         await client.query('ROLLBACK');
+        transacaoIniciada = false;
         return res.status(400).json({ ok: false, erro: 'AREA_INEXISTENTE_OU_INATIVA' });
       }
       const inserted = await client.query(
@@ -87,13 +91,14 @@ function criarRouterAdministracao({ express, pool, sessoes, appOrigin }) {
         );
       }
       await client.query('COMMIT');
+      transacaoIniciada = false;
       return res.status(201).json({ ok: true, usuario: inserted.rows[0] });
     } catch (error) {
-      await client.query('ROLLBACK');
+      if (client && transacaoIniciada) await client.query('ROLLBACK').catch(() => {});
       if (error.code === '23505') return res.status(409).json({ ok: false, erro: 'LOGIN_JA_EXISTE' });
       return next(error);
     } finally {
-      client.release();
+      if (client) client.release();
     }
   });
 
