@@ -217,7 +217,7 @@ function extrairRegistrosDasLinhas(linhas, larguraPagina = 595, celaInicial = nu
   }));
 }
 
-function validarTotaisPorCela(totais, registros) {
+function validarTotaisPorCela(totais, registros, celasIdentificadas = []) {
   const quantidadePorCela = new Map();
   const celasDeclaradas = new Set((totais || [])
     .filter((total) => total?.cela !== null && total?.cela !== undefined)
@@ -238,12 +238,16 @@ function validarTotaisPorCela(totais, registros) {
     motivo: 'DIVERGENCIA_TOTAL_CELA'
   }));
 
-  for (const [cela, extraido] of quantidadePorCela) {
+  const celasSemTotal = new Set([
+    ...(celasIdentificadas || []).map((cela) => String(cela).padStart(3, '0')),
+    ...quantidadePorCela.keys()
+  ]);
+  for (const cela of celasSemTotal) {
     if (!celasDeclaradas.has(cela)) {
       divergenciasTotais.push({
         cela,
         declarado: null,
-        extraido,
+        extraido: quantidadePorCela.get(cela) || 0,
         motivo: 'TOTAL_CELA_NAO_INFORMADO'
       });
     }
@@ -450,7 +454,7 @@ async function extrairPdf(buffer) {
   const paginasSemTextoUtil = identificarPaginasSemTextoUtil(paginas);
   const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
   const paginasDuplicadas = identificarPaginasDuplicadas(paginas);
-  const validacaoCelas = validarTotaisPorCela(totais, registrosExtraidos);
+  const validacaoCelas = validarTotaisPorCela(totais, registrosExtraidos, celas);
   const divergenciasTotais = validacaoCelas.divergenciasTotais;
   const registrosSemCela = validacaoCelas.registrosSemCela;
   const pendenciasDeRevisao = [
