@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { gerarHashSenha } = require('./senhas-pessoais');
 const { criarRouterAuth } = require('./rotas-auth');
-const { criarRouterSenhaDiaria } = require('./rotas-senha-diaria');
+const { criarRouterSenhaDiaria, criarMiddlewareSenhaDiaria } = require('./rotas-senha-diaria');
 
 function criarExpressFalso() {
   return {
@@ -194,4 +194,31 @@ test('geração da senha diária fica restrita aos perfis gestores', async () =>
   }, criarResposta());
   assert.equal(res.statusCode, 403);
   assert.equal(res.body.erro, 'SEM_PERMISSAO_GERAR_SENHA_DIARIA');
+});
+
+
+test('middleware impede alterações sem senha diária validada e libera somente a conta conferida', async () => {
+  const usuario = { id: 'u1', perfil: 'RESPONSAVEL_AREA', ativo: true, contas: ['B'] };
+  let validacao = false;
+  const middleware = criarMiddlewareSenhaDiaria({
+    servico: { async exigirValidacao({ sessaoId, contaCodigo }) {
+      assert.equal(sessaoId, 'sessao-b');
+      assert.equal(contaCodigo, 'B');
+      return validacao;
+    } },
+    contaResolver: async () => 'B'
+  });
+  const req = { auth: { user: usuario, sessionId: 'sessao-b' } };
+  const res = criarResposta();
+  let avancou = false;
+  await middleware(req, res, () => { avancou = true; });
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.erro, 'SENHA_DIARIA_NAO_VALIDADA');
+  assert.equal(avancou, false);
+
+  validacao = true;
+  const resLiberada = criarResposta();
+  await middleware(req, resLiberada, () => { avancou = true; });
+  assert.equal(avancou, true);
+  assert.equal(req.confere.contaCodigo, 'B');
 });
