@@ -374,8 +374,6 @@ async function extrairPdf(buffer) {
         celasIdentificadas: estrutura.celas,
         totaisPorCela: estrutura.totais,
         quantidadeRegistrosExtraidos: 0,
-    quantidadeRegistrosSemProcedencia: registrosSemProcedencia.length,
-    quantidadeRegistrosSemSetorTrabalho: registrosSemSetorTrabalho.length,
         linhasPendentes,
         possuiTexto: texto.trim().length > 0
       });
@@ -446,6 +444,8 @@ async function extrairPdf(buffer) {
     celasIdentificadas: celas,
     totaisDeclaradosPorCela: totais,
     quantidadeRegistrosExtraidos: registrosExtraidos.length,
+    quantidadeRegistrosSemProcedencia: registrosSemProcedencia.length,
+    quantidadeRegistrosSemSetorTrabalho: registrosSemSetorTrabalho.length,
     quantidadeLinhasPendentes: linhasPendentes.length,
     linhasPendentes,
     quantidadePossiveisDuplicidades: duplicidades.length,
