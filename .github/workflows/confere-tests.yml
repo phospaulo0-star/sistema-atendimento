@@ -22,6 +22,27 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Preparar lock temporário para auditoria
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+      - name: Auditar dependências sem aplicar correções
+        shell: bash
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node - "$RUNNER_TEMP/npm-audit.json" <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const summary = report.metadata?.vulnerabilities || {};
+          console.log('Resumo da auditoria npm:', JSON.stringify(summary));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log([
+              item.severity.toUpperCase(),
+              name,
+              'direct=' + item.isDirect,
+              'range=' + item.range,
+              'fixAvailable=' + JSON.stringify(item.fixAvailable)
+            ].join(' | '));
+          }
+          NODE
       - name: Executar testes de segurança e autorização
         run: node --test confere/seguranca/*.test.js
       - name: Verificar sintaxe dos módulos do CONFERE
