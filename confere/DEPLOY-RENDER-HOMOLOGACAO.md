@@ -108,3 +108,29 @@ Checklist obrigatório antes de definir READY:
 7. Testes sintéticos de upload, leitura, hash e exclusão concluídos antes de qualquer PDF real.
 
 Enquanto qualquer item estiver pendente, deixar `CONFERE_PDF_S3_READY` ausente. Nesse estado, a aplicação retorna 503 para upload e validação, sem aceitar arquivo. Não inserir credenciais ou PDFs reais nesta etapa.
+
+
+## Supabase Storage — adaptador preparado, ainda bloqueado
+
+O projeto de homologação Supabase foi criado separadamente em São Paulo (`sa-east-1`), com organização Free e bucket privado `confere-pdfs-testes`. O bucket tem limite de 25 MB e MIME `application/pdf`; não possui acesso público. O plano Free apresenta limite global de 50 MB por arquivo, mas o bucket impõe o limite mais restritivo de 25 MB.
+
+O código agora contém um adaptador baseado em `@supabase/supabase-js`, com chave publishable/anon e identidade Auth técnica exclusiva. Ele não utiliza `service_role`, chaves secretas S3 ou o banco de dados Supabase para dados operacionais do CONFERE.
+
+Variáveis previstas (não configurar ainda):
+- `CONFERE_PDF_STORAGE=supabase`
+- `CONFERE_SUPABASE_URL`
+- `CONFERE_SUPABASE_PUBLISHABLE_KEY`
+- `CONFERE_SUPABASE_STORAGE_EMAIL`
+- `CONFERE_SUPABASE_STORAGE_PASSWORD`
+- `CONFERE_SUPABASE_STORAGE_BUCKET=confere-pdfs-testes`
+- `CONFERE_SUPABASE_STORAGE_PREFIX=confere-pdfs`
+- `CONFERE_SUPABASE_STORAGE_READY=true` — último passo, ainda bloqueado.
+
+Antes de qualquer configuração:
+1. Criar identidade técnica Auth separada, não usada por pessoa.
+2. Definir no `app_metadata` dessa identidade o marcador `confere_storage=true`; o usuário não deve poder alterar o próprio app_metadata.
+3. Revisar e aplicar no SQL Editor do Supabase somente as políticas em `confere/importacao/supabase-storage-policies.sql`. Elas limitam INSERT, SELECT e DELETE ao bucket e prefixo; não concedem UPDATE nem listagem.
+4. Confirmar que a chave publishable/anon é usada e nunca a chave `service_role` ou as chaves S3 de acesso amplo.
+5. Testar isolamento com arquivos sintéticos e confirmar negativas fora do bucket/prefixo.
+
+Não definir `CONFERE_SUPABASE_STORAGE_READY=true`, não configurar variáveis no Render, não fazer deploy e não carregar PDFs reais nesta fase. O serviço Render permanece Free, com deploy manual e sem armazenamento persistente local.
