@@ -67,10 +67,11 @@ test('Supabase autentica identidade técnica e limita operações ao bucket/pref
   const salvo = await storage.salvar({ chave: 'lote_123', buffer: pdf });
   assert.equal(salvo.tamanhoBytes, pdf.length);
   assert.equal(chamadas.filter(c => c.tipo === 'auth').length, 1);
-  assert.equal(chamadas[1].bucket, 'confere-pdfs-testes');
-  assert.equal(chamadas[1].path, 'confere-pdfs/lote_123.pdf');
-  assert.equal(chamadas[1].options.contentType, 'application/pdf');
-  assert.equal(chamadas[1].options.upsert, false);
+  const chamadaUpload = chamadas.find(c => c.tipo === 'upload');
+  assert.equal(chamadaUpload.bucket, 'confere-pdfs-testes');
+  assert.equal(chamadaUpload.path, 'confere-pdfs/lote_123.pdf');
+  assert.equal(chamadaUpload.options.contentType, 'application/pdf');
+  assert.equal(chamadaUpload.options.upsert, false);
 
   const lido = await storage.ler('lote_123');
   assert.deepEqual(lido.buffer, pdf);
