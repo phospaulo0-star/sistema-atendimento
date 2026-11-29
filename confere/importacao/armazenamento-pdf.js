@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
+const { randomBytes } = require('node:crypto');
 const path = require('node:path');
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
@@ -67,6 +68,7 @@ function criarArmazenamentoLocalPrivado({ diretorio, permitirFilesystemEfemero =
       const hash = validarBufferPdf(buffer);
       const destino = await resolver(chave);
       await fs.mkdir(base, { recursive: true, mode: 0o700 });
+      await fs.chmod(base, 0o700).catch(() => {});
       const temporario = `${destino}.${crypto.randomUUID()}.tmp`;
       try {
         await fs.writeFile(temporario, buffer, { flag: 'wx', mode: 0o600 });
