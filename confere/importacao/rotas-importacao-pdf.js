@@ -176,8 +176,8 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
       }
       const arquivoChave = await pool.query(
         `SELECT resumo->>'arquivo_storage_key' AS arquivo_storage_key
-           FROM confere.importacoes WHERE id = $1`,
-        [importacaoId]
+           FROM confere.importacoes WHERE id = $1 AND area_id = $2`,
+        [importacaoId, lote.area_id]
       );
       const chave = arquivoChave.rows[0]?.arquivo_storage_key;
       if (!chave) {
