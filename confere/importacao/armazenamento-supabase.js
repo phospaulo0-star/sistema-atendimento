@@ -7,6 +7,7 @@ function criarArmazenamentoSupabase({
   chavePublicavel,
   email,
   senha,
+  usuarioId,
   bucket = 'confere-pdfs-testes',
   prefixo = 'confere-pdfs',
   client: clienteFornecido
@@ -15,6 +16,7 @@ function criarArmazenamentoSupabase({
   const publicavel = String(chavePublicavel || '').trim();
   const usuarioEmail = String(email || '').trim();
   const usuarioSenha = String(senha || '');
+  const idUsuario = String(usuarioId || '').trim();
   const nomeBucket = String(bucket || '').trim();
   const pasta = String(prefixo || '').trim().split('/').filter(Boolean).join('/');
 
@@ -25,8 +27,11 @@ function criarArmazenamentoSupabase({
   if (endpoint.protocol !== 'https:') {
     throw new ArmazenamentoPdfError('SUPABASE_TLS_OBRIGATORIO', 'O Supabase Storage exige endpoint HTTPS.', 503);
   }
-  if (!publicavel || !usuarioEmail || !usuarioSenha || !nomeBucket) {
+  if (!publicavel || !usuarioEmail || !usuarioSenha || !idUsuario || !nomeBucket) {
     throw new ArmazenamentoPdfError('SUPABASE_CONFIGURACAO_INCOMPLETA', 'Configuração privada do Supabase Storage incompleta.', 503);
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idUsuario)) {
+    throw new ArmazenamentoPdfError('SUPABASE_USUARIO_ID_INVALIDO', 'Identificador da identidade técnica inválido.', 503);
   }
   if (!/^[a-z0-9][a-z0-9_-]{1,62}$/.test(nomeBucket)) {
     throw new ArmazenamentoPdfError('SUPABASE_BUCKET_INVALIDO', 'Bucket Supabase inválido.', 503);
@@ -51,24 +56,47 @@ function criarArmazenamentoSupabase({
   let autenticacaoEmAndamento;
   async function autenticar() {
     if (!autenticacaoEmAndamento) {
-      autenticacaoEmAndamento = (async () => {
-        const { data, error } = await cliente.auth.signInWithPassword({
-          email: usuarioEmail,
-          password: usuarioSenha
-        });
-        if (error || !data?.session?.access_token) {
+      const tarefa = (async () => {
+        let sessao = null;
+        try {
+          const resposta = await cliente.auth.getSession();
+          if (!resposta.error) sessao = resposta.data?.session || null;
+        } catch {
+          // Se não houver sessão recuperável, autentica novamente abaixo.
+        }
+
+        if (!sessao?.access_token) {
+          const resposta = await cliente.auth.signInWithPassword({
+            email: usuarioEmail,
+            password: usuarioSenha
+          });
+          if (resposta.error || !resposta.data?.session?.access_token) {
+            throw new ArmazenamentoPdfError(
+              'SUPABASE_AUTENTICACAO_FALHOU',
+              'Não foi possível autenticar a identidade técnica do armazenamento.',
+              503
+            );
+          }
+          sessao = resposta.data.session;
+        }
+
+        if (String(sessao.user?.id || '').toLowerCase() !== idUsuario.toLowerCase()) {
           throw new ArmazenamentoPdfError(
-            'SUPABASE_AUTENTICACAO_FALHOU',
-            'Não foi possível autenticar a identidade técnica do armazenamento.',
+            'SUPABASE_IDENTIDADE_DIVERGENTE',
+            'A conta autenticada não corresponde à identidade técnica autorizada para o armazenamento.',
             503
           );
         }
-      })().catch(error => {
-        autenticacaoEmAndamento = null;
-        throw error;
-      });
+      })();
+      autenticacaoEmAndamento = tarefa;
+      try {
+        await tarefa;
+      } finally {
+        if (autenticacaoEmAndamento === tarefa) autenticacaoEmAndamento = null;
+      }
+    } else {
+      await autenticacaoEmAndamento;
     }
-    await autenticacaoEmAndamento;
   }
 
   function resolverCaminho(chave) {
