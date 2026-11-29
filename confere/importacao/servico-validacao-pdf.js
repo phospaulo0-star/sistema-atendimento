@@ -68,7 +68,7 @@ async function validarERegistrarTentativa({
   if (loteInicial.ativa !== true || !ator.areas.includes(loteInicial.area_id)) {
     throw new ServicoValidacaoPdfError('SEM_VINCULO_AREA', 'Usuário não está autorizado para esta área.', 403);
   }
-  if (!['AGUARDANDO_REVISAO', 'EM_VALIDACAO'].includes(loteInicial.status)) {
+  if (!['RECEBIDA', 'EXTRAINDO', 'AGUARDANDO_REVISAO'].includes(loteInicial.status)) {
     throw new ServicoValidacaoPdfError('ESTADO_LOTE_INVALIDO', 'O lote não está disponível para validação técnica.');
   }
 
@@ -111,7 +111,7 @@ async function validarERegistrarTentativa({
       throw new ServicoValidacaoPdfError('AREA_ALTERADA_OU_NAO_AUTORIZADA',
         'A área do lote mudou ou não está mais autorizada.', 403);
     }
-    if (!['AGUARDANDO_REVISAO', 'EM_VALIDACAO'].includes(lote.status)) {
+    if (!['RECEBIDA', 'EXTRAINDO', 'AGUARDANDO_REVISAO'].includes(lote.status)) {
       throw new ServicoValidacaoPdfError('ESTADO_LOTE_INVALIDO', 'O lote deixou de estar disponível para validação.');
     }
     if (String(lote.arquivo_hash_sha256 || '').trim().toLowerCase() !== hashEsperado) {
