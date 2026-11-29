@@ -22,14 +22,11 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - Sem backend persistente configurado, o endpoint responde HTTP 503 e não aceita nem registra o PDF.
 - A integração da rota está implementada, mas CI e teste ponta a ponta com banco de homologação ainda precisam confirmar o fluxo completo.
 - O backend local de desenvolvimento/testes grava com permissões restritas e nomes UUID. Em Render, filesystem local só pode ser usado sob volume persistente montado em `/var/data`; o disco efêmero é bloqueado.
-- O adaptador S3 foi implementado com AWS SDK v3: upload, leitura e exclusão, hash SHA-256, limite de 25 MB e criptografia no servidor `AES256`. A região é validada como São Paulo (`sa-east-1`); endpoint customizado exige HTTPS.
-- O SDK usa a cadeia padrão de credenciais. No Render, a primeira opção é OIDC gerenciado para AWS, com credenciais temporárias rotativas; esse recurso exige workspace Pro ou superior. Como o serviço CONFERE está no plano Free, a disponibilidade deve ser confirmada antes de qualquer configuração.
-- Se OIDC não estiver disponível, a alternativa é uma credencial IAM dedicada, de privilégio mínimo, armazenada exclusivamente como segredo protegido no Render e com procedimento de rotação. Nunca colocar chave no código, no banco, em arquivos versionados ou em mensagens.
-- A política IAM da aplicação deve limitar `s3:PutObject`, `s3:GetObject` e `s3:DeleteObject` somente a `arn:aws:s3:::NOME_DO_BUCKET/confere-pdfs/*`. Não conceder acesso administrativo, listagem de buckets ou permissões fora desse prefixo.
-- O adaptador S3 permanece BLOQUEADO por padrão. Além de bucket e região, é obrigatório definir `CONFERE_PDF_S3_READY=true` somente após revisão externa do bucket privado, bloqueio total de acesso público, criptografia, ciclo de vida/retencao, credenciais mínimas e auditoria.
-- O código não consegue comprovar sozinho a política de acesso público nem a regra de retenção configurada no provedor. O sinalizador `READY` é uma liberação operacional manual e não substitui a revisão no painel do provedor.
-- O provedor e o bucket ainda não foram escolhidos/configurados. A retenção dos PDFs originais fica, provisoriamente, sem prazo automático de expiração: não configurar regra de lifecycle/expurgo que apague objetos ou versões até aprovação formal de uma política de guarda.
-- A ausência de expurgo automático não significa retenção definitiva. O prazo e o procedimento de descarte deverão ser definidos conforme a tabela de temporalidade e as regras institucionais aplicáveis, com autorização e auditoria antes de qualquer exclusão.
+- O adaptador AWS S3 permanece como alternativa técnica anterior, mas não é o provedor escolhido para esta homologação. Não configurar credenciais AWS nem definir `CONFERE_PDF_S3_READY=true`.
+- A opção atual de homologação é o Supabase Storage, no projeto separado em São Paulo (`sa-east-1`), com bucket privado `confere-pdfs-testes`, limite de 25 MB e MIME `application/pdf`.
+- O bucket deve continuar sem acesso público. As políticas específicas estão documentadas em `importacao/supabase-storage-policies.sql` e dependem de uma identidade Auth técnica com `app_metadata.confere_storage=true`.
+- O prazo de guarda dos originais continua sem expiração automática até aprovação formal da política institucional. Não configurar expurgo automático.
+- A ausência de expurgo automático não significa retenção definitiva. O prazo e o procedimento de descarte deverão seguir a tabela de temporalidade e as regras institucionais aplicáveis, com autorização e auditoria.
 
 ## Supabase Storage (homologação)
 
@@ -76,11 +73,12 @@ No diretório `confere/`:
 
 ## Próximas decisões
 
-1. Escolher o provedor S3 e criar bucket privado na região de São Paulo (`sa-east-1`).
-2. Aprovar formalmente prazo de guarda, descarte e auditoria dos originais; até lá, manter expurgo automático desativado.
-3. Configurar bloqueio público total, criptografia, ciclo de vida e credenciais mínimas no provedor.
-4. Provisionar credenciais no painel protegido, nunca no Git, e somente então liberar `CONFERE_PDF_S3_READY=true`.
-5. Testar upload e validação com PDFs sintéticos/sanitizados.
-6. Calibrar extração estruturada, staging e tela de revisão.
-7. Revisar migrations antes de qualquer alteração no Neon de homologação.
-8. Integrar ao sistema principal somente após autorização expressa.
+1. Criar uma identidade Auth técnica exclusiva no Supabase e definir nela `app_metadata.confere_storage=true`.
+2. Revisar e aplicar somente as políticas RLS do arquivo `importacao/supabase-storage-policies.sql` no SQL Editor do projeto Supabase de homologação.
+3. Configurar variáveis protegidas no serviço de homologação, sem ativar `CONFERE_SUPABASE_STORAGE_READY`.
+4. Testar que a identidade técnica só consegue inserir, baixar e excluir PDFs dentro do bucket e prefixo autorizados; negar acesso a outros buckets, pastas e operações.
+5. Executar os testes automatizados e teste ponta a ponta com arquivos sintéticos/sanitizados.
+6. Aprovar formalmente prazo de guarda, descarte e auditoria; até lá, manter expurgo automático desativado.
+7. Calibrar extração estruturada, staging e tela de revisão.
+8. Revisar migrations antes de qualquer alteração no Neon de homologação.
+9. Integrar ao sistema principal somente após autorização expressa.
