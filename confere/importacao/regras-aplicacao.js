@@ -54,8 +54,20 @@ function validarPreCondicoesAplicacao({
 
   exigir(confirmacaoCompletude && confirmacaoCompletude.confirmada === true,
     'COMPLETUDE_NAO_CONFIRMADA', 'A completude do PDF ainda não foi confirmada.', 409);
-  exigir(confirmacaoCompletude.usuario_id === usuario.id,
-    'ATOR_CONFIRMACAO_DIVERGENTE', 'A confirmação de completude não corresponde ao usuário autenticado.', 409);
+  // O operador que enviou e confirmou o PDF pode ser Chefe/Auxiliar ou
+  // Responsável da área. Ele não precisa ser o mesmo Responsável que aplica.
+  exigir(typeof confirmacaoCompletude.usuario_id === 'string' && confirmacaoCompletude.usuario_id.length > 0,
+    'ATOR_CONFIRMACAO_AUSENTE', 'A confirmação de completude não possui operador identificado.', 409);
+  exigir(confirmacaoCompletude.usuario_ativo === true,
+    'ATOR_CONFIRMACAO_INATIVO', 'O operador que confirmou a completude está inativo.', 403);
+  exigir(['RESPONSAVEL_AREA', 'CHEFE', 'AUXILIAR'].includes(confirmacaoCompletude.perfil),
+    'PERFIL_CONFIRMADOR_INVALIDO', 'O perfil do operador não tem permissão para confirmar o envio do PDF.', 403);
+  if (confirmacaoCompletude.perfil === 'RESPONSAVEL_AREA') {
+    exigir(Array.isArray(confirmacaoCompletude.areas) && confirmacaoCompletude.areas.includes(area.id),
+      'CONFIRMADOR_SEM_VINCULO_AREA', 'O operador que confirmou o PDF não está vinculado à área.', 403);
+  }
+  exigir(confirmacaoCompletude.confirmado_em,
+    'DATA_CONFIRMACAO_AUSENTE', 'A confirmação de completude não possui data registrada pelo servidor.', 409);
   exigir(Number.isInteger(confirmacaoCompletude.quantidade_paginas) && confirmacaoCompletude.quantidade_paginas > 0,
     'TOTAL_PAGINAS_INVALIDO', 'A quantidade total de páginas não foi validada.', 409);
 
