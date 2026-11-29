@@ -115,3 +115,12 @@ Os testes correspondentes foram acrescentados em `confere/importacao/regras-apli
 ### Bloqueios adicionais da pré-validação do PDF (29/11/2026)
 
 A função `validarPreCondicoesAplicacao` passou a exigir uma projeção técnica confiável do parser, montada exclusivamente pela API: hash igual ao arquivo do lote, quantidade de páginas igual à confirmação humana, totais aprovados e lista de pendências vazia. Foram acrescentados testes negativos para ausência de validação, hash divergente, totais não aprovados, pendências estruturais e divergência de páginas. A execução GitHub Actions `46205185758` concluiu com sucesso. A persistência do envelope mínimo de validação ainda requer desenho de schema; não se deve guardar o resultado integral do parser nem confiar em dados enviados pelo navegador. Testes de integração PostgreSQL e HTTP continuam pendentes.
+
+
+### Envelope mínimo de validação técnica (29/11/2026)
+
+- `migrations/007-envelope-validacao-pdf.sql` propõe a tabela `importacao_validacoes`, com histórico por tentativa, hash do arquivo, motor/versão, contagens, aprovação dos totais, resumo numérico e pendências sanitizadas. É somente um rascunho versionado; não foi aplicado ao Neon.
+- `../importacao/envelope-validacao-pdf.js` converte a saída do parser em metadados mínimos e remove conteúdo extraído, nomes, dados brutos e campos não permitidos.
+- `../importacao/envelope-validacao-pdf.test.js` verifica a sanitização e os campos obrigatórios.
+- A API deverá criar cada tentativa sob lock do lote, consultar a última tentativa por número e tratar a tabela como append-only. A role da aplicação deverá ter somente SELECT/INSERT nessa tabela.
+- A migration 007 ainda exige revisão de schema, privilégios e testes em branch Neon temporária. Não foi aplicada à branch permanente nem houve alteração no Render.
