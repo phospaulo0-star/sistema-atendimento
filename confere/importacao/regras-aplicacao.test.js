@@ -100,6 +100,7 @@ test('nega exclusão sem justificativa', () => {
   const c = contexto({ linhas: [{
     pagina: 1, status_linha: 'APROVADA', decisao: 'EXCLUIR', decidido_por: 'u1',
     decidido_em: '2026-11-26T00:00:00Z', motivo_decisao: '  ',
+    interno_sugerido_id: 'interno-1',
     aplicacao_status: 'NAO_APLICADA'
   }]});
   erroCodigo(() => validarPreCondicoesAplicacao(c), 'EXCLUSAO_SEM_MOTIVO');
