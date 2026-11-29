@@ -24,7 +24,7 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - O backend local de desenvolvimento/testes grava com permissões restritas e nomes UUID. Em Render, filesystem local só pode ser usado sob volume persistente montado em `/var/data`; o disco efêmero é bloqueado.
 - O adaptador AWS S3 permanece como alternativa técnica anterior, mas não é o provedor escolhido para esta homologação. Não configurar credenciais AWS nem definir `CONFERE_PDF_S3_READY=true`.
 - A opção atual de homologação é o Supabase Storage, no projeto separado em São Paulo (`sa-east-1`), com bucket privado `confere-pdfs-testes`, limite de 25 MB e MIME `application/pdf`.
-- O bucket deve continuar sem acesso público. As políticas específicas estão documentadas em `importacao/supabase-storage-policies.sql` e dependem de uma identidade Auth técnica com `app_metadata.confere_storage=true`.
+- O bucket deve continuar sem acesso público. As políticas específicas estão documentadas em `importacao/supabase-storage-policies.sql` e dependem do UUID exato da identidade Auth técnica, validado também pelo adaptador antes de cada operação.
 - O prazo de guarda dos originais continua sem expiração automática até aprovação formal da política institucional. Não configurar expurgo automático.
 - A ausência de expurgo automático não significa retenção definitiva. O prazo e o procedimento de descarte deverão seguir a tabela de temporalidade e as regras institucionais aplicáveis, com autorização e auditoria.
 
@@ -34,9 +34,9 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - O adaptador não usa as chaves S3 de acesso do projeto nem a chave `service_role`, pois essas credenciais podem contornar RLS ou conceder acesso amplo.
 - O bucket `confere-pdfs-testes` deve permanecer privado, com limite de 25 MB e MIME `application/pdf`.
 - A política RLS restringe INSERT, SELECT e DELETE ao UUID exato da identidade Auth técnica, ao bucket `confere-pdfs-testes` e ao primeiro diretório `confere-pdfs`. Não concede UPDATE nem acesso a outros buckets/pastas. A permissão SELECT também pode listar metadados dentro do prefixo autorizado; os nomes dos objetos são UUIDs. O SQL usa um marcador que precisa ser substituído pelo UUID copiado do usuário Auth antes de executar.
-- A senha da identidade técnica e a chave publishable ficam somente em variáveis protegidas do serviço. Nunca usar chave `service_role`, segredo S3 ou credenciais no Git, banco ou mensagens.
+- A senha da identidade técnica, a chave publishable e o UUID autorizado ficam somente em variáveis protegidas do serviço. Nunca usar chave `service_role`, segredo S3 ou credenciais no Git, banco ou mensagens.
 - O cliente Supabase mantém a sessão técnica em memória e renova o token pela biblioteca oficial; a identidade técnica não é a identidade dos usuários do CONFERE. A autorização de cada operador continua sendo verificada pelo servidor do CONFERE antes das operações.
-- O adaptador Supabase permanece BLOQUEADO por padrão. Exige bucket, URL, chave publishable, identidade técnica, senha e `CONFERE_SUPABASE_STORAGE_READY=true`.
+- O adaptador Supabase permanece BLOQUEADO por padrão. Exige bucket, URL, chave publishable, e-mail, senha, UUID da identidade técnica e `CONFERE_SUPABASE_STORAGE_READY=true`.
 - Não habilitar READY antes de configurar e revisar as políticas RLS e testar que a identidade técnica não consegue acessar outros buckets, diretórios ou operações.
 - O uso é exclusivamente de homologação com arquivos sintéticos/sanitizados. Não enviar documentos reais de custodiados.
 
@@ -73,7 +73,7 @@ No diretório `confere/`:
 
 ## Próximas decisões
 
-1. Criar uma identidade Auth técnica exclusiva no Supabase pelo Dashboard e copiar seu UUID.
+1. Criar uma identidade Auth controlada pelo responsável e reservada exclusivamente ao serviço de armazenamento; copiar seu UUID.
 2. Substituir o marcador pelo UUID exato e aplicar somente as políticas RLS do arquivo `importacao/supabase-storage-policies.sql` no SQL Editor do projeto Supabase de homologação.
 3. Configurar variáveis protegidas no serviço de homologação, sem ativar `CONFERE_SUPABASE_STORAGE_READY`.
 4. Testar que a identidade técnica só consegue inserir, baixar e excluir PDFs dentro do bucket e prefixo autorizados; negar acesso a outros buckets, pastas e operações.
