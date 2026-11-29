@@ -16,7 +16,7 @@ function criarArmazenamentoSupabase({
   const usuarioEmail = String(email || '').trim();
   const usuarioSenha = String(senha || '');
   const nomeBucket = String(bucket || '').trim();
-  const pasta = String(prefixo || '').trim().replace(/^\\/+|\\/+$/g, '');
+  const pasta = String(prefixo || '').trim().split('/').filter(Boolean).join('/');
 
   let endpoint;
   try { endpoint = new URL(projetoUrl); } catch {
