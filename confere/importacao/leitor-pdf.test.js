@@ -14,6 +14,7 @@ const {
   identificarRegistrosDuplicados,
   identificarPaginasDuplicadas,
   identificarPaginasComDimensoesDivergentes,
+  normalizarRotacaoPagina,
   aplicarPendenciasNaValidacao
 } = require('./leitor-pdf');
 
@@ -917,4 +918,31 @@ test('não confunde número de página com número da cela', () => {
   }]);
   assert.deepEqual(resultado.celas, []);
   assert.equal(resultado.ultimaCela, null);
+});
+
+
+test('normaliza rotações equivalentes no intervalo de 0 a 359 graus', () => {
+  assert.equal(normalizarRotacaoPagina(0), 0);
+  assert.equal(normalizarRotacaoPagina(360), 0);
+  assert.equal(normalizarRotacaoPagina(450), 90);
+  assert.equal(normalizarRotacaoPagina(-270), 90);
+});
+
+test('não sinaliza páginas com rotações equivalentes após normalização', () => {
+  const paginas = [
+    { numero: 1, larguraPagina: 595, alturaPagina: 842, rotacao: 0 },
+    { numero: 2, larguraPagina: 595, alturaPagina: 842, rotacao: 360 }
+  ];
+  assert.deepEqual(identificarPaginasComDimensoesDivergentes(paginas), []);
+});
+
+test('continua sinalizando páginas com rotações realmente diferentes', () => {
+  const paginas = [
+    { numero: 1, larguraPagina: 595, alturaPagina: 842, rotacao: 0 },
+    { numero: 2, larguraPagina: 595, alturaPagina: 842, rotacao: 90 }
+  ];
+  assert.deepEqual(identificarPaginasComDimensoesDivergentes(paginas), [{
+    pagina: 2,
+    motivo: 'DIMENSOES_OU_ROTACAO_DIVERGENTES'
+  }]);
 });
