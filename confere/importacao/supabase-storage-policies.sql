@@ -3,7 +3,7 @@
 -- {"confere_storage": "true"}
 -- Não executar no Neon nem no banco do Sistema Atendimento.
 -- Estas políticas permitem apenas INSERT, SELECT e DELETE no bucket/pasta indicados.
--- Não concedem UPDATE, listagem de bucket nem acesso a outros diretórios.
+-- Não concedem UPDATE nem acesso a outros buckets/diretórios. A permissão SELECT também pode listar metadados somente dentro deste prefixo autorizado.
 
 create policy "confere_storage_insert_only_prefix"
 on storage.objects
