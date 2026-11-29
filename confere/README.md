@@ -33,7 +33,7 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - Foi preparado um adaptador de armazenamento pela API oficial `@supabase/supabase-js`, usando somente chave publishable/anon e uma identidade técnica dedicada do Supabase Auth.
 - O adaptador não usa as chaves S3 de acesso do projeto nem a chave `service_role`, pois essas credenciais podem contornar RLS ou conceder acesso amplo.
 - O bucket `confere-pdfs-testes` deve permanecer privado, com limite de 25 MB e MIME `application/pdf`.
-- A identidade técnica deve receber somente o marcador `app_metadata.confere_storage=true`; a política RLS deve restringir INSERT, SELECT e DELETE ao bucket `confere-pdfs-testes` e ao primeiro diretório `confere-pdfs`. Não conceder UPDATE nem acesso a outros buckets/pastas. A permissão SELECT também pode listar metadados dentro do prefixo autorizado; os nomes dos objetos são UUIDs.
+- A política RLS restringe INSERT, SELECT e DELETE ao UUID exato da identidade Auth técnica, ao bucket `confere-pdfs-testes` e ao primeiro diretório `confere-pdfs`. Não concede UPDATE nem acesso a outros buckets/pastas. A permissão SELECT também pode listar metadados dentro do prefixo autorizado; os nomes dos objetos são UUIDs. O SQL usa um marcador que precisa ser substituído pelo UUID copiado do usuário Auth antes de executar.
 - A senha da identidade técnica e a chave publishable ficam somente em variáveis protegidas do serviço. Nunca usar chave `service_role`, segredo S3 ou credenciais no Git, banco ou mensagens.
 - O cliente Supabase mantém a sessão técnica em memória e renova o token pela biblioteca oficial; a identidade técnica não é a identidade dos usuários do CONFERE. A autorização de cada operador continua sendo verificada pelo servidor do CONFERE antes das operações.
 - O adaptador Supabase permanece BLOQUEADO por padrão. Exige bucket, URL, chave publishable, identidade técnica, senha e `CONFERE_SUPABASE_STORAGE_READY=true`.
@@ -73,8 +73,8 @@ No diretório `confere/`:
 
 ## Próximas decisões
 
-1. Criar uma identidade Auth técnica exclusiva no Supabase e definir nela `app_metadata.confere_storage=true`.
-2. Revisar e aplicar somente as políticas RLS do arquivo `importacao/supabase-storage-policies.sql` no SQL Editor do projeto Supabase de homologação.
+1. Criar uma identidade Auth técnica exclusiva no Supabase pelo Dashboard e copiar seu UUID.
+2. Substituir o marcador pelo UUID exato e aplicar somente as políticas RLS do arquivo `importacao/supabase-storage-policies.sql` no SQL Editor do projeto Supabase de homologação.
 3. Configurar variáveis protegidas no serviço de homologação, sem ativar `CONFERE_SUPABASE_STORAGE_READY`.
 4. Testar que a identidade técnica só consegue inserir, baixar e excluir PDFs dentro do bucket e prefixo autorizados; negar acesso a outros buckets, pastas e operações.
 5. Executar os testes automatizados e teste ponta a ponta com arquivos sintéticos/sanitizados.
