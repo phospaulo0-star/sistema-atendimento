@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const { criarMiddlewareSessao } = require('../seguranca/sessoes');
 const { podeIniciarImportacao, exigirArea } = require('../seguranca/autorizacao');
+const { podeOperarConta } = require('../seguranca/senhas-diarias');
 const { validarBufferPdf, MAX_PDF_BYTES } = require('./armazenamento-pdf');
 const { validarERegistrarTentativa } = require('./servico-validacao-pdf');
 
@@ -59,6 +60,9 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
           return res.status(404).json({ ok: false, erro: 'AREA_NAO_ENCONTRADA_OU_INATIVA' });
         }
         if (usuario.perfil === 'RESPONSAVEL_AREA') exigirArea(usuario, areaId);
+        if (!podeOperarConta(usuario, area.conta_codigo)) {
+          return res.status(403).json({ ok: false, erro: 'SEM_ACESSO_A_CONTA' });
+        }
         const senhaDiariaOk = await servicoSenhasDiarias.exigirValidacao({
           sessaoId: req.auth.sessionId, contaCodigo: area.conta_codigo
         });
@@ -110,6 +114,13 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
         // Armazena primeiro sob chave aleatória privada; não grava bytes do PDF no Postgres.
         const armazenado = await armazenamento.salvar({ chave: arquivoChave, buffer: req.body });
         arquivoSalvo = true;
+        const hashVerificado = validarBufferPdf(req.body);
+        if (hashVerificado !== hash) {
+          const error = new Error('O conteúdo do PDF mudou durante o processamento.');
+          error.statusHttp = 409;
+          error.codigo = 'HASH_PDF_DIVERGENTE';
+          throw error;
+        }
         const lote = await client.query(
           `INSERT INTO confere.importacoes
              (id, area_id, enviado_por, status, arquivo_hash_sha256, arquivo_nome, arquivo_tamanho_bytes, criado_em)
