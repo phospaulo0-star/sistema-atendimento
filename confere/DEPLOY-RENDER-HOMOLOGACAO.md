@@ -100,7 +100,7 @@ Checklist obrigatório antes de definir READY:
 1. Bucket criado em São Paulo (`sa-east-1`) e sem acesso público.
 2. Block Public Access ativado em todas as opções e política de bucket restringindo leitura/escrita à identidade do serviço.
 3. Criptografia em repouso habilitada; o adaptador também solicita SSE-S3 (`AES256`) em cada upload.
-4. Regra de ciclo de vida configurada conforme prazo de retenção aprovado, incluindo expurgo e eventuais versões.
+4. Até aprovação formal da política institucional de guarda, NÃO configurar lifecycle com expiração de objetos ou versões não correntes. Manter o expurgo automático desativado; qualquer descarte futuro deverá seguir prazo aprovado, autorização e auditoria.
 5. Credencial de aplicação com privilégio mínimo apenas no prefixo necessário (Put/Get/Delete); sem permissões administrativas.
 6. Auditoria/logs do provedor revisados e sem registrar conteúdo ou credenciais.
 7. Testes sintéticos de upload, leitura, hash e exclusão concluídos antes de qualquer PDF real.
