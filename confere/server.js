@@ -12,7 +12,7 @@ const { criarPrimeiroAdmin } = require('./scripts/criar-primeiro-admin');
 const { criarArmazenamentoPdf } = require('./importacao/armazenamento-pdf');
 const { criarRouterImportacaoPdf } = require('./importacao/rotas-importacao-pdf');
 
-function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
+function criarAplicacaoConfere({ pool = getConferePool(), armazenamentoPdf = criarArmazenamentoPdf() } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -49,7 +49,7 @@ function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
     pool,
     sessoes,
     servicoSenhasDiarias: senhasDiarias,
-    armazenamento: criarArmazenamentoPdf()
+    armazenamento: armazenamentoPdf
   }));
 
   app.get('/health', (_req, res) => {
@@ -57,9 +57,17 @@ function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   });
 
   app.use((error, _req, res, _next) => {
-    // Não devolver SQL, stack trace, parâmetros, credenciais ou tokens ao cliente.
-    console.error('[CONFERE][HTTP] Falha interna:', error?.message || 'erro desconhecido');
-    res.status(500).json({ ok: false, erro: 'ERRO_INTERNO' });
+    const status = Number.isInteger(error?.statusHttp) ? error.statusHttp
+      : Number.isInteger(error?.status) && error.status < 500 ? error.status : 500;
+    if (status >= 500) {
+      // Não devolver SQL, stack trace, parâmetros, credenciais, tokens ou conteúdo PDF.
+      console.error('[CONFERE][HTTP] Falha interna:', error?.message || 'erro desconhecido');
+    }
+    return res.status(status).json({
+      ok: false,
+      erro: error?.codigo || (status === 413 ? 'PDF_MUITO_GRANDE' : 'ERRO_INTERNO'),
+      ...(status < 500 && error?.message ? { mensagem: error.message } : {})
+    });
   });
 
   return app;
