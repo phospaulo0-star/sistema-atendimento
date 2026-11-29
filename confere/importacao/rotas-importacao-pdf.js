@@ -183,6 +183,16 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
       if (!chave) {
         return res.status(503).json({ ok: false, erro: 'REFERENCIA_ARQUIVO_AUSENTE' });
       }
+      if (!podeOperarConta(usuario, lote.conta_codigo)) {
+        return res.status(403).json({ ok: false, erro: 'SEM_ACESSO_A_CONTA' });
+      }
+      const senhaDiariaOk = await servicoSenhasDiarias.exigirValidacao({
+        sessaoId: req.auth.sessionId,
+        contaCodigo: lote.conta_codigo
+      });
+      if (!senhaDiariaOk) {
+        return res.status(403).json({ ok: false, erro: 'SENHA_DIARIA_NAO_VALIDADA' });
+      }
       const arquivo = await armazenamento.ler(chave);
       const resultado = await validarERegistrarTentativa({
         pool, servicoSenhasDiarias, ator: usuario, sessaoId: req.auth.sessionId,
