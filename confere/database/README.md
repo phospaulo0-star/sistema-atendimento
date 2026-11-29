@@ -73,7 +73,7 @@ Para executar localmente a partir da raiz do repositório:
 node --test confere/importacao/regras-aplicacao.test.js
 ```
 
-**Limite importante:** essas regras não fazem autenticação, consultas, bloqueios, transação, parser de PDF nem escrita no banco. A API deverá consultar os dados sob bloqueio no PostgreSQL e só então chamar a validação. Os testes foram adicionados ao repositório, mas ainda não foram executados em um ambiente Node nesta etapa.
+**Limite importante:** essas regras não fazem autenticação, consultas, bloqueios, transação, parser de PDF nem escrita no banco. A API deverá consultar os dados sob bloqueio no PostgreSQL e só então chamar a validação. Os testes unitários deste módulo foram executados pela automação GitHub Actions na branch `feature/confere-pavilhoes` e passaram na execução registrada em 28/11/2026. Isso confirma somente os testes automatizados incluídos no workflow; não substitui testes de integração com PostgreSQL nem testes HTTP/browser.
 
 
 ### Reforços da pré-validação (rodada seguinte)
@@ -85,7 +85,7 @@ O módulo `confere/importacao/regras-aplicacao.js` também verifica:
 - autoria das decisões pelo Responsável autenticado;
 - presença de cadastro-alvo para ATUALIZAR, MOVER, EXCLUIR e VINCULAR.
 
-Os testes correspondentes foram acrescentados em `confere/importacao/regras-aplicacao.test.js`. Ainda precisam ser executados em Node e, depois, repetidos como testes de integração com PostgreSQL. A função permanece uma pré-validação pura: não substitui transação, locks, autorização consultada no banco nem idempotência do comando.
+Os testes correspondentes foram acrescentados em `confere/importacao/regras-aplicacao.test.js` e passaram na execução de CI registrada em 28/11/2026. Ainda precisam ser ampliados para cobrir os bloqueios adicionais e repetidos como testes de integração com PostgreSQL. A função permanece uma pré-validação pura: não substitui transação, locks, autorização consultada no banco nem idempotência do comando.
 
 
 ## Estado real do ambiente Neon
@@ -101,3 +101,12 @@ Os testes correspondentes foram acrescentados em `confere/importacao/regras-apli
 - Entre contas distintas: exige aceite do Responsável da área de destino.
 - A revisão e os testes sintéticos estão registrados em `migrations/REVISAO-MIGRACAO-004.md`.
 - A função SQL está versionada, mas não foi aplicada à branch permanente `confere-dev`.
+
+
+## Situação das migrations de importação
+
+- As migrations 005 e 006 permanecem versionadas para revisão; não foram aplicadas à branch permanente `confere-dev`.
+- A migration 005 registra páginas, fotografias e identificador idempotente por linha.
+- A migration 006 registra confirmação formal de completude e idempotência do comando de aplicação do lote.
+- No contrato transacional, o identificador do comando (`importacao_operacoes.operation_id`) é distinto dos identificadores únicos por linha (`importacao_linhas.operation_id` e `historico_eventos.operation_id`). A API também deve correlacionar auditorias pelo identificador do comando.
+- Nenhuma migration será aplicada, nem haverá deploy ou carga de dados reais, sem autorização específica.
