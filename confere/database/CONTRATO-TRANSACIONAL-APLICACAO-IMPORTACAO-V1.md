@@ -2,7 +2,7 @@
 
 **Status:** especificação para implementação; não é migration nem código de produção.  
 **Branch:** `feature/confere-pavilhoes`  
-**Dependências:** migrations 001, 002, 005 e 006; fluxo de importação PDF v1; validação de PDF completo v1.  
+**Dependências:** migrations 001, 002, 005, 006 e 007 (rascunho); fluxo de importação PDF v1; validação de PDF completo v1.  
 **Objetivo:** definir uma única operação atômica para aplicar decisões aprovadas de um lote, atualizar a fotografia vigente da área e preservar histórico.
 
 ## 1. Regra central
@@ -84,11 +84,11 @@ No mínimo:
 - confirmação explícita de completude pelo operador;
 - nenhum erro crítico de parser/OCR ou linha inválida não resolvida.
 
-A tabela atual de páginas não registra, isoladamente, todos os metadados do PDF (por exemplo, total físico declarado pelo parser e confirmação do operador). A API deverá manter esses valores em metadados de lote validados ou será necessária migration adicional após revisão. Não inventar o total esperado quando o PDF não tiver paginação confiável.
+A tabela `importacao_validacoes` guarda o envelope técnico de cada tentativa; `importacao_paginas` mantém a rastreabilidade física. A migration 006 guarda a confirmação humana. A quantidade confirmada deve coincidir com a tentativa de validação mais recente e com o total de páginas persistido. Não inventar o total esperado quando o PDF não tiver paginação confiável.
 
 **Falha em qualquer condição:** rejeitar a aplicação e manter a fotografia vigente e os dados ativos intactos.
 
-O objeto `validacaoPdf` recebido pela função pura é uma projeção interna montada pela API a partir do resultado do parser e de metadados confiáveis persistidos. O parser atual expõe `hashArquivoSha256`, `quantidadePaginas`, `validacaoTotais.aprovado` e `pendenciasDeRevisao`; a API deve mapear explicitamente esses valores para o contrato interno (`hash_arquivo_sha256`, `quantidade_paginas`, `validacao_totais_aprovada`, `pendencias_de_revisao`). Não aceitar essa projeção do navegador. Ainda precisa ser definido, em revisão de schema, onde persistir o envelope mínimo de validação sem armazenar desnecessariamente o conteúdo integral extraído do PDF. Não presumir que a migration 005 ou 006 já criam essa estrutura.
+O objeto `validacaoPdf` recebido pela função pura é uma projeção interna montada pela API a partir da tentativa de validação mais recente em `importacao_validacoes` (migration 007, ainda rascunho) e dos dados do lote. O parser expõe `hashArquivoSha256`, `quantidadePaginas`, `validacaoTotais.aprovado` e `pendenciasDeRevisao`; `envelope-validacao-pdf.js` converte esses dados em um envelope sanitizado. A API deve consultar a última tentativa (`ORDER BY tentativa DESC LIMIT 1`), conferir o hash contra `importacoes.arquivo_hash_sha256` e mapear explicitamente os campos para o contrato interno. A projeção nunca vem do navegador. A migration 007 mantém apenas contagens, totais, motor/versão e pendências sanitizadas; não guarda texto extraído, nomes, RGI ou linhas pessoais. A API deve tratar as tentativas como append-only, com privilégios de aplicação limitados a SELECT/INSERT.
 
 ## 6. Idempotência e repetição segura
 
@@ -182,7 +182,7 @@ applyApprovedImport(session, batchId, operationId, payload):
     assert actor linked to batch.area_id
     assert batch.status == AGUARDANDO_REVISAO
     assert batch completeness confirmed
-    assert persisted parser validation matches batch file hash
+    assert latest persisted validation envelope matches batch file hash\n    assert latest validation attempt number was allocated under batch lock
     assert parser totals approved and no review pendencies
     assert every expected page processed
     assert no unresolved blocking line
@@ -247,11 +247,11 @@ A implementação deve usar parâmetros SQL, não concatenar valores do usuário
 Antes de implementar, revisar estes pontos:
 - A tabela `importacoes` não tem ainda um campo formal de confirmação humana de completude e seu ator/horário.
 - O estado atual de lote não contém todos os estados do fluxo especificado (por exemplo, `VALIDANDO`, `INCOMPLETA`, `AGUARDANDO_CONFIRMACAO_COMPLETUDE`); uma migration pode ser necessária.
-- A migration 005 cria rastreabilidade de páginas, mas não cria função de validação de completude nem serviço de aplicação. A pré-validação pura exige que a API carregue do banco o resultado técnico persistido do parser, com hash correspondente, totais aprovados e lista de pendências vazia.
+- A migration 005 cria rastreabilidade de páginas, mas não cria função de validação de completude nem serviço de aplicação. A migration 007 (rascunho) propõe persistir um envelope mínimo por tentativa. A API deve carregar a última tentativa do banco, com hash correspondente, totais aprovados e lista de pendências vazia.
 - A migration 006 formaliza a idempotência do comando do lote em `importacao_operacoes`; a migration 005 mantém `importacao_linhas.operation_id` como identificador único por linha. A API precisa manter os dois níveis separados.
 - A matriz de permissão ainda não autoriza Chefe, Auxiliar ou Administrador a aprovar/aplicar por presunção.
 - A estratégia de armazenamento e retenção do PDF original permanece pendente.
 
-## 13. Limite desta entrega
+## 13. Envelope de validação técnica (migration 007 — rascunho)\n\nA migration 007 propõe `importacao_validacoes`, com uma linha por tentativa (`importacao_id`, `tentativa`), hash do arquivo, motor/versão, quantidade de páginas/registros/celas/pendências, aprovação dos totais, resumo numérico e lista sanitizada de pendências. A combinação lote/tentativa é única. A API deve alocar `MAX(tentativa) + 1` sob lock do lote, inserir a tentativa e nunca atualizar tentativas anteriores. A role da aplicação deve receber somente SELECT/INSERT nessa tabela. O helper `../importacao/envelope-validacao-pdf.js` remove texto extraído, nomes, dados brutos e campos não permitidos antes da persistência.\n\nA migration 007 não foi aplicada; sua estrutura e privilégios ainda precisam de revisão em branch temporária do Neon.\n\n## 14. Limite desta entrega
 
 Este documento não altera o schema, não cria funções SQL e não implementa endpoints. É o contrato técnico para orientar a implementação segura na API e os testes de integração. Qualquer migration futura será validada primeiro em branch temporária do Neon; a branch permanente `confere-dev` não será alterada sem aprovação específica.
