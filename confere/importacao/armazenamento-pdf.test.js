@@ -124,3 +124,19 @@ test('S3 não habilita upload sem bucket, região e liberação READY', () => {
     }
   }
 });
+
+test('Supabase permanece bloqueado sem configuração completa e READY', () => {
+  const keys = ['CONFERE_PDF_STORAGE', 'CONFERE_SUPABASE_STORAGE_BUCKET', 'CONFERE_SUPABASE_STORAGE_READY'];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  try {
+    process.env.CONFERE_PDF_STORAGE = 'supabase';
+    process.env.CONFERE_SUPABASE_STORAGE_BUCKET = 'confere-pdfs-testes';
+    delete process.env.CONFERE_SUPABASE_STORAGE_READY;
+    assert.equal(criarArmazenamentoPdf(), null);
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
