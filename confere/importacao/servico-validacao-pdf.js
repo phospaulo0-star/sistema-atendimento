@@ -137,11 +137,24 @@ async function validarERegistrarTentativa({
         'A sessão ou o vínculo do Responsável não está mais ativo.', 403);
     }
 
-    const registro = await persistirValidacaoPdf(client, {
-      importacaoId,
-      atorId: ator.id,
-      resultadoParser
-    });
+    let registro;
+    try {
+      registro = await persistirValidacaoPdf(client, {
+        importacaoId,
+        atorId: ator.id,
+        resultadoParser
+      });
+    } catch (error) {
+      // A tabela depende da migration 007, ainda sujeita a revisão/aprovação.
+      if (error?.code === '42P01' || /importacao_validacoes/.test(String(error?.message || ''))) {
+        throw new ServicoValidacaoPdfError(
+          'MIGRATION_VALIDACAO_PDF_PENDENTE',
+          'O histórico de validação ainda não foi habilitado no banco de homologação.',
+          503
+        );
+      }
+      throw error;
+    }
     await client.query('COMMIT');
     return resumoSeguro(registro);
   } catch (error) {
