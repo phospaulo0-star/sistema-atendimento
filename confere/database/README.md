@@ -110,3 +110,8 @@ Os testes correspondentes foram acrescentados em `confere/importacao/regras-apli
 - A migration 006 registra confirmação formal de completude e idempotência do comando de aplicação do lote.
 - No contrato transacional, o identificador do comando (`importacao_operacoes.operation_id`) é distinto dos identificadores únicos por linha (`importacao_linhas.operation_id` e `historico_eventos.operation_id`). A API também deve correlacionar auditorias pelo identificador do comando.
 - Nenhuma migration será aplicada, nem haverá deploy ou carga de dados reais, sem autorização específica.
+
+
+### Bloqueios adicionais da pré-validação do PDF (29/11/2026)
+
+A função `validarPreCondicoesAplicacao` passou a exigir uma projeção técnica confiável do parser, montada exclusivamente pela API: hash igual ao arquivo do lote, quantidade de páginas igual à confirmação humana, totais aprovados e lista de pendências vazia. Foram acrescentados testes negativos para ausência de validação, hash divergente, totais não aprovados, pendências estruturais e divergência de páginas. A execução GitHub Actions `46205185758` concluiu com sucesso. A persistência do envelope mínimo de validação ainda requer desenho de schema; não se deve guardar o resultado integral do parser nem confiar em dados enviados pelo navegador. Testes de integração PostgreSQL e HTTP continuam pendentes.
