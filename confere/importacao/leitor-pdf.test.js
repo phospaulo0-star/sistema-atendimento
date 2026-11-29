@@ -543,6 +543,17 @@ test('sinaliza páginas com dimensões ou rotação divergentes', () => {
   }]);
 });
 
+test('informa página inválida e outras páginas divergentes no mesmo PDF', () => {
+  assert.deepEqual(identificarPaginasComDimensoesDivergentes([
+    { numero: 1, larguraPagina: 595.5, alturaPagina: 842, rotacao: 0 },
+    { numero: 2, larguraPagina: 0, alturaPagina: 842, rotacao: 0 },
+    { numero: 3, larguraPagina: 842, alturaPagina: 595.5, rotacao: 90 }
+  ]), [
+    { pagina: 2, motivo: 'DIMENSOES_PAGINA_INVALIDAS' },
+    { pagina: 3, motivo: 'DIMENSOES_OU_ROTACAO_DIVERGENTES' }
+  ]);
+});
+
 test('sinaliza página com dimensões inválidas', () => {
   assert.deepEqual(identificarPaginasComDimensoesDivergentes([
     { numero: 1, larguraPagina: 595.5, alturaPagina: 842, rotacao: 0 },
