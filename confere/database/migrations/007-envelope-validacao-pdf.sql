@@ -35,4 +35,4 @@ CREATE INDEX ix_importacao_validacoes_lote_tentativa
  ON confere.importacao_validacoes(importacao_id, tentativa DESC);
 
 COMMENT ON TABLE confere.importacao_validacoes IS
- 'Histórico append-only de validações técnicas; armazenar somente metadados e pendências sanitizadas, nunca o texto integral ou dados pessoais extraídos.';
+ 'Histórico de tentativas de validação técnica; a API deve tratá-lo como append-only e conceder à role de aplicação somente SELECT/INSERT, nunca UPDATE/DELETE. Armazenar apenas metadados e pendências sanitizadas.';
