@@ -86,7 +86,7 @@ test('adaptador S3 usa bucket privado, região SP, criptografia e chave aleatór
   assert.equal(chamadas[2].input.Key, 'confere/originais/f8b7a2c1-uuid.pdf');
 });
 
-test('adaptador S3 recusa bucket ou região fora da configuração aprovada', () => {
+test('adaptador S3 recusa bucket, região ou endpoint fora da configuração aprovada', () => {
   assert.throws(() => criarArmazenamentoS3({ bucket: '', regiao: 'sa-east-1', client: {}, comandos: {} }),
     e => e.codigo === 'S3_BUCKET_INVALIDO');
   assert.throws(() => criarArmazenamentoS3({ bucket: 'confere-pdfs-privados', regiao: 'us-east-1', client: {}, comandos: {} }),
