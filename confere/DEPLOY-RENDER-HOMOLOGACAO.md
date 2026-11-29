@@ -129,7 +129,7 @@ Variáveis previstas (não configurar ainda):
 Antes de qualquer configuração:
 1. Criar identidade técnica Auth separada, não usada por pessoa.
 2. Definir no `app_metadata` dessa identidade o marcador `confere_storage=true`; o usuário não deve poder alterar o próprio app_metadata.
-3. Revisar e aplicar no SQL Editor do Supabase somente as políticas em `confere/importacao/supabase-storage-policies.sql`. Elas limitam INSERT, SELECT e DELETE ao bucket e prefixo; não concedem UPDATE nem listagem.
+3. Revisar e aplicar no SQL Editor do Supabase somente as políticas em `confere/importacao/supabase-storage-policies.sql`. Elas limitam INSERT, SELECT e DELETE ao bucket e prefixo; não concedem UPDATE nem acesso a outros buckets/pastas. Como SELECT é necessário para baixar, a listagem de metadados dentro do prefixo autorizado também fica possível.
 4. Confirmar que a chave publishable/anon é usada e nunca a chave `service_role` ou as chaves S3 de acesso amplo.
 5. Testar isolamento com arquivos sintéticos e confirmar negativas fora do bucket/prefixo.
 
