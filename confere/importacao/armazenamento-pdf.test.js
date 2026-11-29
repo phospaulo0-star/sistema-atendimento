@@ -33,7 +33,7 @@ test('salva, lê e remove PDF no armazenamento privado local', async () => {
   }
 });
 
-test('rejeita tentativa de path traversal', async () => {
+test('rejeita tentativa de path traversal no armazenamento local', async () => {
   const storage = criarArmazenamentoLocalPrivado({ diretorio: os.tmpdir() });
   await assert.rejects(storage.ler('../segredo'), e => e.codigo === 'IDENTIFICADOR_INVALIDO');
 });
@@ -51,7 +51,7 @@ test('bloqueia filesystem efêmero no Render e aceita volume /var/data', () => {
   }
 });
 
-test('adaptador S3 usa bucket privado, região SP, criptografia e chave aleatória', async () => {
+test('adaptador S3 usa bucket privado, região SP, criptografia e chave isolada', async () => {
   const pdf = Buffer.from('%PDF-1.7\\nconteudo sintetico');
   const chamadas = [];
   class PutObjectCommand { constructor(input) { this.input = input; } }
@@ -60,9 +60,7 @@ test('adaptador S3 usa bucket privado, região SP, criptografia e chave aleatór
   const client = {
     async send(command) {
       chamadas.push(command);
-      if (command instanceof GetObjectCommand) {
-        return { Body: pdf, ContentLength: pdf.length };
-      }
+      if (command instanceof GetObjectCommand) return { Body: pdf, ContentLength: pdf.length };
       return {};
     }
   };
@@ -86,29 +84,40 @@ test('adaptador S3 usa bucket privado, região SP, criptografia e chave aleatór
   assert.equal(chamadas[2].input.Key, 'confere/originais/f8b7a2c1-uuid.pdf');
 });
 
-test('adaptador S3 recusa bucket, região ou endpoint fora da configuração aprovada', () => {
+test('adaptador S3 rejeita bucket, região, endpoint sem TLS e prefixo inseguro', () => {
   assert.throws(() => criarArmazenamentoS3({ bucket: '', regiao: 'sa-east-1', client: {}, comandos: {} }),
     e => e.codigo === 'S3_BUCKET_INVALIDO');
   assert.throws(() => criarArmazenamentoS3({ bucket: 'confere-pdfs-privados', regiao: 'us-east-1', client: {}, comandos: {} }),
     e => e.codigo === 'S3_REGIAO_NAO_PERMITIDA');
+  assert.throws(() => criarArmazenamentoS3({
+    bucket: 'confere-pdfs-privados', regiao: 'sa-east-1',
+    endpoint: 'http://storage.exemplo', client: {}, comandos: {}
+  }), e => e.codigo === 'S3_ENDPOINT_SEM_TLS');
+  assert.throws(() => criarArmazenamentoS3({
+    bucket: 'confere-pdfs-privados', regiao: 'sa-east-1',
+    prefixo: 'confere/../publico', client: {}, comandos: {}
+  }), e => e.codigo === 'S3_PREFIXO_INVALIDO');
 });
 
-test('seleção S3 sem bucket e região não habilita upload', () => {
+test('S3 não habilita upload sem bucket, região e liberação READY', () => {
   const anteriores = {
     backend: process.env.CONFERE_PDF_STORAGE,
     bucket: process.env.CONFERE_PDF_S3_BUCKET,
-    regiao: process.env.CONFERE_PDF_S3_REGION
+    regiao: process.env.CONFERE_PDF_S3_REGION,
+    pronto: process.env.CONFERE_PDF_S3_READY
   };
   try {
     process.env.CONFERE_PDF_STORAGE = 's3';
-    delete process.env.CONFERE_PDF_S3_BUCKET;
-    delete process.env.CONFERE_PDF_S3_REGION;
+    process.env.CONFERE_PDF_S3_BUCKET = 'confere-pdfs-privados';
+    process.env.CONFERE_PDF_S3_REGION = 'sa-east-1';
+    delete process.env.CONFERE_PDF_S3_READY;
     assert.equal(criarArmazenamentoPdf(), null);
   } finally {
     for (const [chave, valor] of Object.entries({
       CONFERE_PDF_STORAGE: anteriores.backend,
       CONFERE_PDF_S3_BUCKET: anteriores.bucket,
-      CONFERE_PDF_S3_REGION: anteriores.regiao
+      CONFERE_PDF_S3_REGION: anteriores.regiao,
+      CONFERE_PDF_S3_READY: anteriores.pronto
     })) {
       if (valor === undefined) delete process.env[chave];
       else process.env[chave] = valor;
