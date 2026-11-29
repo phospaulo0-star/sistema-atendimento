@@ -10,7 +10,7 @@
     "express": "4.22.3",
     "pg": "8.16.3",
     "pdfjs-dist": "4.10.38",
-    "@aws-sdk/client-s3": "^3.950.0"
+    "@aws-sdk/client-s3": "^3.1179.0"
   },
   "scripts": {
     "test": "node --test seguranca/*.test.js importacao/*.test.js",
