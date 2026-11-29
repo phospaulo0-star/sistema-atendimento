@@ -88,6 +88,8 @@ A tabela atual de páginas não registra, isoladamente, todos os metadados do PD
 
 **Falha em qualquer condição:** rejeitar a aplicação e manter a fotografia vigente e os dados ativos intactos.
 
+O objeto `validacaoPdf` recebido pela função pura é uma projeção interna montada pela API a partir do resultado do parser e de metadados confiáveis persistidos. O parser atual expõe `hashArquivoSha256`, `quantidadePaginas`, `validacaoTotais.aprovado` e `pendenciasDeRevisao`; a API deve mapear explicitamente esses valores para o contrato interno (`hash_arquivo_sha256`, `quantidade_paginas`, `validacao_totais_aprovada`, `pendencias_de_revisao`). Não aceitar essa projeção do navegador. Ainda precisa ser definido, em revisão de schema, onde persistir o envelope mínimo de validação sem armazenar desnecessariamente o conteúdo integral extraído do PDF. Não presumir que a migration 005 ou 006 já criam essa estrutura.
+
 ## 6. Idempotência e repetição segura
 
 A API deve aceitar um `operation_id` único por solicitação lógica e calcular um hash canônico do payload no servidor.
