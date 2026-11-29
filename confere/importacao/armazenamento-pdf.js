@@ -109,7 +109,7 @@ function criarArmazenamentoS3({
 } = {}) {
   const nomeBucket = String(bucket || '').trim();
   const nomeRegiao = String(regiao || '').trim();
-  const pasta = String(prefixo || '').trim().replace(/^\\/+|\\/+$/g, '');
+  const pasta = String(prefixo || '').trim().replace(/^\/+|\/+$/g, '');
   if (endpoint) {
     let url;
     try { url = new URL(String(endpoint)); } catch { throw new ArmazenamentoPdfError('S3_ENDPOINT_INVALIDO', 'Endpoint S3 inválido.', 503); }
