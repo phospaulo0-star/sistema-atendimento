@@ -39,7 +39,8 @@ function validarPreCondicoesAplicacao({
   fotografiaVigente,
   paginas,
   linhas,
-  confirmacaoCompletude
+  confirmacaoCompletude,
+  validacaoPdf
 }) {
   exigir(usuario && usuario.ativo === true, 'USUARIO_INATIVO', 'Usuário inexistente ou inativo.', 403);
   exigir(usuario.perfil === 'RESPONSAVEL_AREA', 'PERFIL_SEM_PERMISSAO', 'Somente o Responsável da área pode aplicar este lote.', 403);
@@ -51,6 +52,21 @@ function validarPreCondicoesAplicacao({
   exigir(lote.status === 'AGUARDANDO_REVISAO', 'ESTADO_LOTE_INVALIDO', 'O lote não está aguardando revisão.', 409);
   exigir(typeof lote.arquivo_hash_sha256 === 'string' && /^[a-f0-9]{64}$/i.test(lote.arquivo_hash_sha256),
     'HASH_LOTE_INVALIDO', 'O hash do arquivo do lote está ausente ou inválido.', 409);
+
+  // Resultado confiável do parser, persistido pelo servidor no lote. Não aceitar
+  // flags enviadas pelo navegador nem inferir aprovação apenas pelo status do lote.
+  exigir(validacaoPdf && validacaoPdf.validado === true,
+    'PDF_NAO_VALIDADO', 'O PDF ainda não possui validação técnica concluída.', 409);
+  exigir(validacaoPdf.hash_arquivo_sha256 === lote.arquivo_hash_sha256,
+    'HASH_VALIDACAO_DIVERGENTE', 'A validação técnica não corresponde ao arquivo deste lote.', 409);
+  exigir(Number.isInteger(validacaoPdf.quantidade_paginas) && validacaoPdf.quantidade_paginas > 0,
+    'PAGINAS_VALIDACAO_INVALIDAS', 'A validação técnica não confirmou a quantidade de páginas.', 409);
+  exigir(validacaoPdf.quantidade_paginas === confirmacaoCompletude?.quantidade_paginas,
+    'PAGINAS_CONFIRMADAS_DIVERGENTES', 'A quantidade de páginas confirmada diverge da validação técnica.', 409);
+  exigir(validacaoPdf.validacao_totais_aprovada === true,
+    'TOTAIS_PDF_NAO_APROVADOS', 'Os totais do PDF não foram validados ou apresentam divergências.', 409);
+  exigir(Array.isArray(validacaoPdf.pendencias_de_revisao) && validacaoPdf.pendencias_de_revisao.length === 0,
+    'PDF_COM_PENDENCIAS', 'O PDF possui pendências técnicas ou estruturais não resolvidas.', 409);
 
   exigir(confirmacaoCompletude && confirmacaoCompletude.confirmada === true,
     'COMPLETUDE_NAO_CONFIRMADA', 'A completude do PDF ainda não foi confirmada.', 409);
