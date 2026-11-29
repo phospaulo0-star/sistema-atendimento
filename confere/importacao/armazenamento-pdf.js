@@ -223,7 +223,7 @@ function criarArmazenamentoPdf() {
   if (backend === 'local') {
     return criarArmazenamentoLocalPrivado({ diretorio: process.env.CONFERE_PDF_STORAGE_DIR });
   }
-  if (backend === 's3') {
+  if (backend === 'supabase') {\n    const bucket = process.env.CONFERE_SUPABASE_STORAGE_BUCKET;\n    if (!bucket || process.env.CONFERE_SUPABASE_STORAGE_READY !== 'true') return null;\n    const { criarArmazenamentoSupabase } = require('./armazenamento-supabase');\n    return criarArmazenamentoSupabase({\n      url: process.env.CONFERE_SUPABASE_URL,\n      chavePublicavel: process.env.CONFERE_SUPABASE_PUBLISHABLE_KEY,\n      email: process.env.CONFERE_SUPABASE_STORAGE_EMAIL,\n      senha: process.env.CONFERE_SUPABASE_STORAGE_PASSWORD,\n      bucket,\n      prefixo: process.env.CONFERE_SUPABASE_STORAGE_PREFIX || 'confere-pdfs'\n    });\n  }\n  if (backend === 's3') {
     const bucket = process.env.CONFERE_PDF_S3_BUCKET;
     const regiao = process.env.CONFERE_PDF_S3_REGION || REGIAO_S3_PADRAO;
     if (!bucket || !process.env.CONFERE_PDF_S3_REGION || process.env.CONFERE_PDF_S3_READY !== 'true') return null;
