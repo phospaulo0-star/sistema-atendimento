@@ -24,6 +24,13 @@ function contexto(overrides = {}) {
     decidido_por: 'u1', decidido_em: '2026-11-26T00:00:00Z',
     aplicacao_status: 'NAO_APLICADA'
   }];
+  const validacaoPdf = {
+    validado: true,
+    hash_arquivo_sha256: 'a'.repeat(64),
+    quantidade_paginas: 2,
+    validacao_totais_aprovada: true,
+    pendencias_de_revisao: []
+  };
   const confirmacaoCompletude = {
     confirmada: true,
     usuario_id: 'u-upload',
@@ -34,7 +41,7 @@ function contexto(overrides = {}) {
     quantidade_paginas: 2
   };
   return {
-    usuario, area, lote, fotografiaVigente, paginas, linhas, confirmacaoCompletude,
+    usuario, area, lote, fotografiaVigente, paginas, linhas, confirmacaoCompletude, validacaoPdf,
     ...overrides
   };
 }
@@ -187,4 +194,33 @@ test('nega confirmação sem identificação ou data do operador', () => {
     }
   });
   erroCodigo(() => validarPreCondicoesAplicacao(c), 'ATOR_CONFIRMACAO_AUSENTE');
+});
+
+
+test('nega lote sem validação técnica persistida do PDF', () => {
+  const c = contexto({ validacaoPdf: null });
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'PDF_NAO_VALIDADO');
+});
+
+test('nega validação técnica de outro arquivo', () => {
+  const c = contexto({ validacaoPdf: { ...contexto().validacaoPdf, hash_arquivo_sha256: 'b'.repeat(64) } });
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'HASH_VALIDACAO_DIVERGENTE');
+});
+
+test('nega totais divergentes ou não aprovados pelo parser', () => {
+  const c = contexto({ validacaoPdf: { ...contexto().validacaoPdf, validacao_totais_aprovada: false } });
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'TOTAIS_PDF_NAO_APROVADOS');
+});
+
+test('nega pendências estruturais mesmo quando o lote está aguardando revisão', () => {
+  const c = contexto({ validacaoPdf: {
+    ...contexto().validacaoPdf,
+    pendencias_de_revisao: [{ pagina: 2, motivo: 'PAGINA_SEM_TEXTO_UTIL' }]
+  }});
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'PDF_COM_PENDENCIAS');
+});
+
+test('nega divergência entre páginas validadas e confirmadas pelo operador', () => {
+  const c = contexto({ validacaoPdf: { ...contexto().validacaoPdf, quantidade_paginas: 3 } });
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'PAGINAS_CONFIRMADAS_DIVERGENTES');
 });
