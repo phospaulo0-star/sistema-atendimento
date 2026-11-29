@@ -484,34 +484,36 @@ function identificarSequenciaPaginas(paginas) {
 }
 
 function identificarPaginasComDimensoesDivergentes(paginas, tolerancia = 1) {
-  const validas = (paginas || []).filter((pagina) =>
+  const lista = paginas || [];
+  const validas = lista.filter((pagina) =>
     Number.isFinite(pagina?.larguraPagina) &&
     Number.isFinite(pagina?.alturaPagina) &&
     pagina.larguraPagina > 0 &&
     pagina.alturaPagina > 0
   );
-  if (validas.length !== (paginas || []).length || validas.length === 0) {
-    return (paginas || [])
-      .filter((pagina) => !Number.isFinite(pagina?.larguraPagina) ||
-        !Number.isFinite(pagina?.alturaPagina) ||
-        pagina.larguraPagina <= 0 || pagina.alturaPagina <= 0)
-      .map((pagina) => ({
-        pagina: Number.isInteger(pagina?.numero) ? pagina.numero : null,
-        motivo: 'DIMENSOES_PAGINA_INVALIDAS'
-      }));
-  }
+  const pendencias = lista
+    .filter((pagina) => !Number.isFinite(pagina?.larguraPagina) ||
+      !Number.isFinite(pagina?.alturaPagina) ||
+      pagina.larguraPagina <= 0 || pagina.alturaPagina <= 0)
+    .map((pagina) => ({
+      pagina: Number.isInteger(pagina?.numero) ? pagina.numero : null,
+      motivo: 'DIMENSOES_PAGINA_INVALIDAS'
+    }));
+
+  if (validas.length === 0) return pendencias;
 
   const referencia = validas[0];
-  return validas
-    .filter((pagina) =>
-      Math.abs(pagina.larguraPagina - referencia.larguraPagina) > tolerancia ||
-      Math.abs(pagina.alturaPagina - referencia.alturaPagina) > tolerancia ||
-      (pagina.rotacao || 0) !== (referencia.rotacao || 0)
-    )
-    .map((pagina) => ({
-      pagina: Number.isInteger(pagina.numero) ? pagina.numero : null,
-      motivo: 'DIMENSOES_OU_ROTACAO_DIVERGENTES'
-    }));
+  for (const pagina of validas) {
+    if (Math.abs(pagina.larguraPagina - referencia.larguraPagina) > tolerancia ||
+        Math.abs(pagina.alturaPagina - referencia.alturaPagina) > tolerancia ||
+        (pagina.rotacao || 0) !== (referencia.rotacao || 0)) {
+      pendencias.push({
+        pagina: Number.isInteger(pagina.numero) ? pagina.numero : null,
+        motivo: 'DIMENSOES_OU_ROTACAO_DIVERGENTES'
+      });
+    }
+  }
+  return pendencias;
 }
 
 function identificarPaginasSemTextoUtil(paginas) {
