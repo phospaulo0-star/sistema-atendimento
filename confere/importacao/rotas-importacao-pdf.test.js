@@ -15,6 +15,7 @@ function criarPool() {
         return { rows: [{ id: 'area-1', conta_codigo: 'A', ativa: true }], rowCount: 1 };
       }
       if (sql.includes('FROM confere.usuarios u')) return { rows: [{ id: 'user-1' }], rowCount: 1 };
+      if (sql.includes('UPDATE confere.importacoes')) return { rows: [], rowCount: 1 };
       if (sql.includes('INSERT INTO confere.importacoes')) {
         return { rows: [{
           id: values[0], area_id: values[1], status: 'RECEBIDA',
