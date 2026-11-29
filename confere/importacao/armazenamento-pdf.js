@@ -123,7 +123,7 @@ function criarArmazenamentoS3({
   if (nomeRegiao !== REGIAO_S3_PADRAO) {
     throw new ArmazenamentoPdfError('S3_REGIAO_NAO_PERMITIDA', 'O armazenamento de PDFs deve usar a região de São Paulo (sa-east-1).', 503);
   }
-  if (!pasta || pasta.split('/').some(parte => !/^[a-zA-Z0-9._-]{1,80}$/.test(parte))) {
+  if (!pasta || pasta.split('/').some(parte => parte === '.' || parte === '..' || !/^[a-zA-Z0-9._-]{1,80}$/.test(parte))) {
     throw new ArmazenamentoPdfError('S3_PREFIXO_INVALIDO', 'Prefixo privado do bucket inválido.', 503);
   }
 
