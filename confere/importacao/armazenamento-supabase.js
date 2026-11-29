@@ -1,6 +1,5 @@
 'use strict';
 
-const crypto = require('node:crypto');
 const { ArmazenamentoPdfError, validarBufferPdf, MAX_PDF_BYTES } = require('./armazenamento-pdf');
 
 function criarArmazenamentoSupabase({
