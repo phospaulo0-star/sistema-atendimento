@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 const PDF_MAGIC = Buffer.from('%PDF-');
+const REGIAO_S3_PADRAO = 'sa-east-1';
 
 class ArmazenamentoPdfError extends Error {
   constructor(codigo, mensagem, statusHttp = 400) {
@@ -85,7 +86,7 @@ function criarArmazenamentoLocalPrivado({ diretorio, permitirFilesystemEfemero =
         buffer = await fs.readFile(destino);
       } catch (error) {
         if (error.code === 'ENOENT') {
-          throw new ArmazenamentoPdfError('ARQUIVO_NAO_ENCONTRADO', 'PDF temporário não encontrado.', 404);
+          throw new ArmazenamentoPdfError('ARQUIVO_NAO_ENCONTRADO', 'PDF não encontrado no armazenamento privado.', 404);
         }
         throw error;
       }
@@ -97,6 +98,118 @@ function criarArmazenamentoLocalPrivado({ diretorio, permitirFilesystemEfemero =
   };
 }
 
+function criarArmazenamentoS3({
+  bucket,
+  regiao = REGIAO_S3_PADRAO,
+  endpoint,
+  forcePathStyle = false,
+  prefixo = 'confere-pdfs',
+  client: clienteFornecido,
+  comandos: comandosFornecidos
+} = {}) {
+  const nomeBucket = String(bucket || '').trim();
+  const nomeRegiao = String(regiao || '').trim();
+  const pasta = String(prefixo || '').trim().replace(/^\\/+|\\/+$/g, '');
+  if (!nomeBucket || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(nomeBucket)) {
+    throw new ArmazenamentoPdfError('S3_BUCKET_INVALIDO', 'Bucket S3 não configurado ou inválido.', 503);
+  }
+  if (nomeRegiao !== REGIAO_S3_PADRAO) {
+    throw new ArmazenamentoPdfError('S3_REGIAO_NAO_PERMITIDA', 'O armazenamento de PDFs deve usar a região de São Paulo (sa-east-1).', 503);
+  }
+  if (!pasta || pasta.split('/').some(parte => !/^[a-zA-Z0-9._-]{1,80}$/.test(parte))) {
+    throw new ArmazenamentoPdfError('S3_PREFIXO_INVALIDO', 'Prefixo privado do bucket inválido.', 503);
+  }
+
+  let cliente = clienteFornecido;
+  let comandos = comandosFornecidos;
+  if (!cliente || !comandos) {
+    const sdk = require('@aws-sdk/client-s3');
+    comandos = sdk;
+    cliente = new sdk.S3Client({
+      region: nomeRegiao,
+      ...(endpoint ? { endpoint: String(endpoint).trim() } : {}),
+      forcePathStyle: Boolean(forcePathStyle)
+      // Credenciais vêm da cadeia padrão do SDK (IAM role ou variáveis protegidas).
+      // Nenhuma chave é armazenada no código ou no banco.
+    });
+  }
+
+  function resolverChave(chave) {
+    const id = validarIdentificador(chave, 'Chave de arquivo');
+    return `${pasta}/${id}.pdf`;
+  }
+
+  async function corpoParaBuffer(body) {
+    if (Buffer.isBuffer(body)) return body;
+    if (body && typeof body.transformToByteArray === 'function') {
+      const bytes = Buffer.from(await body.transformToByteArray());
+      if (bytes.length > MAX_PDF_BYTES) {
+        throw new ArmazenamentoPdfError('PDF_MUITO_GRANDE', 'O PDF armazenado excede o limite permitido.', 413);
+      }
+      return bytes;
+    }
+    if (!body || typeof body[Symbol.asyncIterator] !== 'function') {
+      throw new ArmazenamentoPdfError('S3_CORPO_INVALIDO', 'O armazenamento retornou um conteúdo inválido.', 502);
+    }
+    const partes = [];
+    let total = 0;
+    for await (const parte of body) {
+      const chunk = Buffer.from(parte);
+      total += chunk.length;
+      if (total > MAX_PDF_BYTES) {
+        throw new ArmazenamentoPdfError('PDF_MUITO_GRANDE', 'O PDF armazenado excede o limite permitido.', 413);
+      }
+      partes.push(chunk);
+    }
+    return Buffer.concat(partes, total);
+  }
+
+  return {
+    async salvar({ chave, buffer }) {
+      const hash = validarBufferPdf(buffer);
+      const key = resolverChave(chave);
+      await cliente.send(new comandos.PutObjectCommand({
+        Bucket: nomeBucket,
+        Key: key,
+        Body: buffer,
+        ContentLength: buffer.length,
+        ContentType: 'application/pdf',
+        ServerSideEncryption: 'AES256',
+        ChecksumSHA256: crypto.createHash('sha256').update(buffer).digest('base64'),
+        CacheControl: 'private, no-store'
+      }));
+      return { chave, tamanhoBytes: buffer.length, hashArquivoSha256: hash };
+    },
+    async ler(chave) {
+      const key = resolverChave(chave);
+      let resposta;
+      try {
+        resposta = await cliente.send(new comandos.GetObjectCommand({
+          Bucket: nomeBucket,
+          Key: key
+        }));
+      } catch (error) {
+        if (error?.name === 'NoSuchKey' || error?.$metadata?.httpStatusCode === 404) {
+          throw new ArmazenamentoPdfError('ARQUIVO_NAO_ENCONTRADO', 'PDF não encontrado no armazenamento privado.', 404);
+        }
+        throw error;
+      }
+      const buffer = await corpoParaBuffer(resposta.Body);
+      const hash = validarBufferPdf(buffer);
+      if (resposta.ContentLength != null && Number(resposta.ContentLength) !== buffer.length) {
+        throw new ArmazenamentoPdfError('S3_TAMANHO_DIVERGENTE', 'O tamanho do PDF armazenado não confere.', 502);
+      }
+      return { buffer, tamanhoBytes: buffer.length, hashArquivoSha256: hash };
+    },
+    async remover(chave) {
+      await cliente.send(new comandos.DeleteObjectCommand({
+        Bucket: nomeBucket,
+        Key: resolverChave(chave)
+      }));
+    }
+  };
+}
+
 function criarArmazenamentoPdf() {
   const backend = String(process.env.CONFERE_PDF_STORAGE || '').trim().toLowerCase();
   if (!backend) return null;
@@ -104,11 +217,16 @@ function criarArmazenamentoPdf() {
     return criarArmazenamentoLocalPrivado({ diretorio: process.env.CONFERE_PDF_STORAGE_DIR });
   }
   if (backend === 's3') {
-    throw new ArmazenamentoPdfError(
-      'ADAPTADOR_S3_NAO_CONFIGURADO',
-      'O adaptador S3 ainda exige definição de endpoint, bucket, criptografia e retenção.',
-      503
-    );
+    const bucket = process.env.CONFERE_PDF_S3_BUCKET;
+    const regiao = process.env.CONFERE_PDF_S3_REGION || REGIAO_S3_PADRAO;
+    if (!bucket || !process.env.CONFERE_PDF_S3_REGION) return null;
+    return criarArmazenamentoS3({
+      bucket,
+      regiao,
+      endpoint: process.env.CONFERE_PDF_S3_ENDPOINT || undefined,
+      forcePathStyle: process.env.CONFERE_PDF_S3_FORCE_PATH_STYLE === 'true',
+      prefixo: process.env.CONFERE_PDF_S3_PREFIX || 'confere-pdfs'
+    });
   }
   throw new ArmazenamentoPdfError('BACKEND_INVALIDO', 'Backend de armazenamento PDF não reconhecido.', 503);
 }
@@ -118,5 +236,6 @@ module.exports = {
   ArmazenamentoPdfError,
   validarBufferPdf,
   criarArmazenamentoLocalPrivado,
+  criarArmazenamentoS3,
   criarArmazenamentoPdf
 };
