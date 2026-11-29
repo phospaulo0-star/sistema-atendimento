@@ -122,13 +122,15 @@ Variáveis previstas (não configurar ainda):
 - `CONFERE_SUPABASE_PUBLISHABLE_KEY`
 - `CONFERE_SUPABASE_STORAGE_EMAIL`
 - `CONFERE_SUPABASE_STORAGE_PASSWORD`
+- `CONFERE_SUPABASE_STORAGE_USER_ID` — UUID exato da identidade Auth autorizada nas políticas RLS
 - `CONFERE_SUPABASE_STORAGE_BUCKET=confere-pdfs-testes`
 - `CONFERE_SUPABASE_STORAGE_PREFIX=confere-pdfs`
 - `CONFERE_SUPABASE_STORAGE_READY=true` — último passo, ainda bloqueado.
 
 Antes de qualquer configuração:
-1. Criar identidade técnica Auth separada, não usada por pessoa.
-2. Copiar o UUID da identidade Auth técnica, substituir o marcador no arquivo `confere/importacao/supabase-storage-policies.sql` e aplicar as políticas no SQL Editor do Supabase. Elas limitam INSERT, SELECT e DELETE a esse UUID, bucket e prefixo; não concedem UPDATE nem acesso a outros buckets/pastas. Como SELECT é necessário para baixar, a listagem de metadados dentro do prefixo autorizado também fica possível.
+1. Criar uma identidade Auth controlada pelo responsável e reservada exclusivamente ao serviço de armazenamento.
+2. Copiar o UUID dessa identidade, substituir o marcador no arquivo `confere/importacao/supabase-storage-policies.sql` e aplicar as políticas no SQL Editor do Supabase. Elas limitam INSERT, SELECT e DELETE a esse UUID, bucket e prefixo; não concedem UPDATE nem acesso a outros buckets/pastas. Como SELECT é necessário para baixar, a listagem de metadados dentro do prefixo autorizado também fica possível.
+3. Configurar `CONFERE_SUPABASE_STORAGE_USER_ID` com o mesmo UUID usado nas políticas; o adaptador confere o UID retornado pelo Auth em cada operação.
 4. Confirmar que a chave publishable/anon é usada e nunca a chave `service_role` ou as chaves S3 de acesso amplo.
 5. Testar isolamento com arquivos sintéticos e confirmar negativas fora do bucket/prefixo.
 
