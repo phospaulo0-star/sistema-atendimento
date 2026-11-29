@@ -9,6 +9,7 @@
 CREATE TABLE confere.importacao_validacoes (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
  importacao_id UUID NOT NULL REFERENCES confere.importacoes(id) ON DELETE RESTRICT,
+ validada_por UUID NOT NULL REFERENCES confere.usuarios(id) ON DELETE RESTRICT,
  tentativa INTEGER NOT NULL CHECK (tentativa > 0),
  hash_arquivo_sha256 CHAR(64) NOT NULL
   CHECK (hash_arquivo_sha256 ~ '^[0-9a-fA-F]{64}$'),
