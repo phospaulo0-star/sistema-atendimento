@@ -93,7 +93,9 @@ Configuração esperada no painel protegido do Render, somente após aprovação
 - `CONFERE_PDF_S3_PREFIX=confere-pdfs`
 - `CONFERE_PDF_S3_ENDPOINT`: somente para endpoint compatível customizado, sempre HTTPS
 - `CONFERE_PDF_S3_FORCE_PATH_STYLE=false` (alterar somente se o provedor exigir)
-- Credenciais por IAM Role ou variáveis secretas protegidas; nunca salvar no Git, Postgres ou logs
+- Autenticação preferencial: Render OIDC para AWS, com `AWS_ROLE_ARN` e credenciais temporárias gerenciadas pelo Render. Requer workspace Pro ou superior; confirmar o plano do workspace antes de planejar esta opção.
+- Alternativa se OIDC não estiver disponível: credencial IAM dedicada com acesso mínimo, inserida somente como variável secreta protegida no Render, com rotação documentada. Nunca salvar no Git, Postgres ou logs.
+- Política de permissões da identidade da aplicação: permitir somente `s3:PutObject`, `s3:GetObject` e `s3:DeleteObject` em `arn:aws:s3:::NOME_DO_BUCKET/confere-pdfs/*`. Não conceder `s3:ListAllMyBuckets`, administração IAM, alteração de políticas ou acesso a outros buckets.
 - `CONFERE_PDF_S3_READY=true`: último passo manual, depois de validar todos os itens abaixo
 
 Checklist obrigatório antes de definir READY:
@@ -101,7 +103,7 @@ Checklist obrigatório antes de definir READY:
 2. Block Public Access ativado em todas as opções e política de bucket restringindo leitura/escrita à identidade do serviço.
 3. Criptografia em repouso habilitada; o adaptador também solicita SSE-S3 (`AES256`) em cada upload.
 4. Até aprovação formal da política institucional de guarda, NÃO configurar lifecycle com expiração de objetos ou versões não correntes. Manter o expurgo automático desativado; qualquer descarte futuro deverá seguir prazo aprovado, autorização e auditoria.
-5. Credencial de aplicação com privilégio mínimo apenas no prefixo necessário (Put/Get/Delete); sem permissões administrativas.
+5. Identidade da aplicação validada: preferir OIDC gerenciado pelo Render se o workspace tiver Pro ou superior; caso contrário, usar credencial IAM dedicada e protegida no Render, com rotação definida. A política deve limitar Put/Get/Delete ao prefixo `confere-pdfs/*`, sem permissões administrativas.
 6. Auditoria/logs do provedor revisados e sem registrar conteúdo ou credenciais.
 7. Testes sintéticos de upload, leitura, hash e exclusão concluídos antes de qualquer PDF real.
 
