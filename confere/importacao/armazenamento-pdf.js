@@ -2,7 +2,6 @@
 
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
-const { randomBytes } = require('node:crypto');
 const path = require('node:path');
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
