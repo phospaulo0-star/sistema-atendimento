@@ -24,7 +24,7 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - O backend local de desenvolvimento/testes grava com permissões restritas e nomes UUID. Em Render, filesystem local só pode ser usado sob volume persistente montado em `/var/data`; o disco efêmero é bloqueado.
 - O adaptador S3 foi implementado com AWS SDK v3: upload, leitura e exclusão, hash SHA-256, limite de 25 MB e criptografia no servidor `AES256`. A região é validada como São Paulo (`sa-east-1`); endpoint customizado exige HTTPS.
 - O SDK usa a cadeia padrão de credenciais (preferencialmente IAM Role). Nenhuma chave é armazenada no código, no banco ou em arquivos versionados.
-- O adaptador S3 permanece BLOQUEADO por padrão. Além de bucket e região, é obrigatório definir `CONFERE_PDF_S3_READY=true) somente após revisão externa do bucket privado, bloqueio total de acesso público, criptografia, ciclo de vida/retencao, credenciais mínimas e auditoria.
+- O adaptador S3 permanece BLOQUEADO por padrão. Além de bucket e região, é obrigatório definir `CONFERE_PDF_S3_READY=true` somente após revisão externa do bucket privado, bloqueio total de acesso público, criptografia, ciclo de vida/retencao, credenciais mínimas e auditoria.
 - O código não consegue comprovar sozinho a política de acesso público nem a regra de retenção configurada no provedor. O sinalizador `READY` é uma liberação operacional manual e não substitui a revisão no painel do provedor.
 - O provedor, bucket e prazo de retenção ainda não foram escolhidos/configurados. Portanto, upload permanece bloqueado.
 
