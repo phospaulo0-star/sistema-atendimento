@@ -123,3 +123,23 @@ test('não persiste resultado quando o hash do arquivo diverge', async () => {
   }), e => e.codigo === 'HASH_ARQUIVO_DIVERGENTE');
   assert.equal(pool.chamadas.some(c => c.sql?.includes('INSERT INTO confere.importacao_validacoes')), false);
 });
+test('retorna indisponibilidade controlada quando a migration 007 não foi aplicada', async () => {
+  const pool = fakePool();
+  const client = await pool.connect();
+  const originalQuery = client.query.bind(client);
+  client.query = async (sql, values) => {
+    if (sql.includes('INSERT INTO confere.importacao_validacoes')) {
+      const error = new Error('relation confere.importacao_validacoes does not exist');
+      error.code = '42P01';
+      throw error;
+    }
+    return originalQuery(sql, values);
+  };
+  pool.connect = async () => client;
+  await assert.rejects(validarERegistrarTentativa({
+    pool, servicoSenhasDiarias: { exigirValidacao: async () => true },
+    ator, sessaoId: 'session-1', importacaoId: 'batch-1',
+    arquivoBuffer: Buffer.from('%PDF-'), parser: parserOk
+  }), e => e.codigo === 'MIGRATION_VALIDACAO_PDF_PENDENTE' && e.statusHttp === 503);
+  assert.ok(pool.chamadas.some(c => c.sql === 'ROLLBACK'));
+});
