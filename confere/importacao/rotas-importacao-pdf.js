@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { criarMiddlewareSessao } = require('../seguranca/sessoes');
 const { podeIniciarImportacao, exigirArea } = require('../seguranca/autorizacao');
 const { validarBufferPdf, MAX_PDF_BYTES } = require('./armazenamento-pdf');
+const { validarERegistrarTentativa } = require('./servico-validacao-pdf');
 
 function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias, armazenamento }) {
   if (!express?.Router || !pool?.query || !pool?.connect || !sessoes || !servicoSenhasDiarias?.exigirValidacao) {
@@ -116,6 +117,12 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
            RETURNING id, area_id, status, arquivo_hash_sha256, criado_em`,
           [importacaoId, areaId, usuario.id, hash, armazenado.tamanhoBytes]
         );
+        await client.query(
+          `UPDATE confere.importacoes
+              SET resumo = jsonb_set(COALESCE(resumo, '{}'::jsonb), '{arquivo_storage_key}', to_jsonb($2::text), TRUE)
+            WHERE id = $1`,
+          [importacaoId, arquivoChave]
+        );
         await client.query('COMMIT');
         return res.status(201).json({
           ok: true,
@@ -137,6 +144,44 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
       }
     });
 
+  router.post('/:importacaoId/validar', sessaoMiddleware, exigirSessao, exigirArmazenamento, async (req, res, next) => {
+    try {
+      const importacaoId = String(req.params.importacaoId || '');
+      if (!/^[0-9a-f-]{36}$/i.test(importacaoId)) {
+        return res.status(400).json({ ok: false, erro: 'IMPORTACAO_ID_INVALIDO' });
+      }
+      const consulta = await pool.query(
+        `SELECT i.id, i.area_id, i.arquivo_hash_sha256, i.status, a.conta_codigo
+           FROM confere.importacoes i
+           JOIN confere.areas a ON a.id = i.area_id
+          WHERE i.id = $1 AND a.ativa = TRUE`,
+        [importacaoId]
+      );
+      const lote = consulta.rows[0];
+      if (!lote) return res.status(404).json({ ok: false, erro: 'LOTE_NAO_ENCONTRADO' });
+      const usuario = req.auth.user;
+      if (usuario.perfil !== 'RESPONSAVEL_AREA' || !Array.isArray(usuario.areas) || !usuario.areas.includes(lote.area_id)) {
+        return res.status(403).json({ ok: false, erro: 'SEM_PERMISSAO_VALIDAR_PDF' });
+      }
+      const arquivoChave = await pool.query(
+        `SELECT resumo->>'arquivo_storage_key' AS arquivo_storage_key
+           FROM confere.importacoes WHERE id = $1`,
+        [importacaoId]
+      );
+      const chave = arquivoChave.rows[0]?.arquivo_storage_key;
+      if (!chave) {
+        return res.status(503).json({ ok: false, erro: 'REFERENCIA_ARQUIVO_AUSENTE' });
+      }
+      const arquivo = await armazenamento.ler(chave);
+      const resultado = await validarERegistrarTentativa({
+        pool, servicoSenhasDiarias, ator: usuario, sessaoId: req.auth.sessionId,
+        importacaoId, arquivoBuffer: arquivo.buffer
+      });
+      return res.json({ ok: true, validacao: resultado });
+    } catch (error) {
+      return next(error);
+    }
+  });
   return router;
 }
 
