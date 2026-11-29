@@ -15,10 +15,12 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - Um PDF separado por pavilhão/área; a área é informada explicitamente e conferida no servidor.
 - A rota `POST /imports/upload?areaId=<id>` recebe o corpo binário do PDF (não aceita dados de extração enviados pelo navegador).
 - O servidor exige sessão autenticada, perfil autorizado, vínculo à área, senha diária da conta e revalidação da sessão/vínculo durante a transação.
+- O endpoint `POST /imports/:importacaoId/validar` lê a chave privada associada ao lote no campo JSONB `resumo`, recupera o arquivo do armazenamento e executa o parser exclusivamente no servidor. A permissão de validação é exclusiva do Responsável vinculado à área.
 - Assinatura e tamanho (máximo 25 MB) são verificados e o hash SHA-256 é calculado no servidor.
 - A resposta contém apenas identificadores e metadados mínimos do lote; não retorna nomes, linhas ou dados pessoais extraídos.
 - O PDF original fica em armazenamento privado separado, não no PostgreSQL.
 - Sem backend persistente configurado, o endpoint responde HTTP 503 e não aceita nem registra o PDF.
+- A integração da rota foi implementada na branch, mas o CI e o teste de integração com o Neon de homologação ainda precisam confirmar a execução ponta a ponta.
 - O backend local de desenvolvimento/testes grava com permissões restritas e nomes UUID. Em Render, filesystem local só pode ser usado sob volume persistente montado em `/var/data`; o disco efêmero é bloqueado.
 - Adaptador S3 compatível não foi ativado. Fornecedor, endpoint, bucket privado, criptografia, credenciais e retenção precisam ser definidos no ambiente protegido antes de habilitar upload em homologação.
 
