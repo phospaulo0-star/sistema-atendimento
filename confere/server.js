@@ -9,6 +9,8 @@ const { criarServicoSenhasDiarias } = require('./seguranca/senhas-diarias');
 const { criarRouterSenhaDiaria } = require('./seguranca/rotas-senha-diaria');
 const { criarRouterAdministracao } = require('./seguranca/rotas-administracao');
 const { criarPrimeiroAdmin } = require('./scripts/criar-primeiro-admin');
+const { criarArmazenamentoPdf } = require('./importacao/armazenamento-pdf');
+const { criarRouterImportacaoPdf } = require('./importacao/rotas-importacao-pdf');
 
 function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
   const app = express();
@@ -40,6 +42,14 @@ function criarAplicacaoConfere({ pool = getConferePool() } = {}) {
     sessoes,
     servico: senhasDiarias,
     appOrigin: process.env.CONFERE_APP_ORIGIN
+  }));
+
+  app.use('/imports', criarRouterImportacaoPdf({
+    express,
+    pool,
+    sessoes,
+    servicoSenhasDiarias: senhasDiarias,
+    armazenamento: criarArmazenamentoPdf()
   }));
 
   app.get('/health', (_req, res) => {
