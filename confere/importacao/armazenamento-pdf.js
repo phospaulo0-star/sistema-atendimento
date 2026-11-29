@@ -110,6 +110,13 @@ function criarArmazenamentoS3({
   const nomeBucket = String(bucket || '').trim();
   const nomeRegiao = String(regiao || '').trim();
   const pasta = String(prefixo || '').trim().replace(/^\\/+|\\/+$/g, '');
+  if (endpoint) {
+    let url;
+    try { url = new URL(String(endpoint)); } catch { throw new ArmazenamentoPdfError('S3_ENDPOINT_INVALIDO', 'Endpoint S3 inválido.', 503); }
+    if (url.protocol !== 'https:') {
+      throw new ArmazenamentoPdfError('S3_ENDPOINT_SEM_TLS', 'O endpoint S3 deve utilizar HTTPS.', 503);
+    }
+  }
   if (!nomeBucket || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(nomeBucket)) {
     throw new ArmazenamentoPdfError('S3_BUCKET_INVALIDO', 'Bucket S3 não configurado ou inválido.', 503);
   }
@@ -219,7 +226,7 @@ function criarArmazenamentoPdf() {
   if (backend === 's3') {
     const bucket = process.env.CONFERE_PDF_S3_BUCKET;
     const regiao = process.env.CONFERE_PDF_S3_REGION || REGIAO_S3_PADRAO;
-    if (!bucket || !process.env.CONFERE_PDF_S3_REGION) return null;
+    if (!bucket || !process.env.CONFERE_PDF_S3_REGION || process.env.CONFERE_PDF_S3_READY !== 'true') return null;
     return criarArmazenamentoS3({
       bucket,
       regiao,
