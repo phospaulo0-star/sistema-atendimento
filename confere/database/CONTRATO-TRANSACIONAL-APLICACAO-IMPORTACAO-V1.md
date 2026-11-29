@@ -26,12 +26,14 @@ Antes de abrir a transação, a API deve autenticar a sessão e validar a senha 
 3. O usuário continua vinculado à área do lote.
 4. O lote pertence à área solicitada.
 5. O lote está em `AGUARDANDO_REVISAO` e teve completude confirmada.
-6. Todas as páginas esperadas estão registradas e processadas; não há página pendente ou com falha.
-7. O hash e a fotografia-base foram registrados no lote.
-8. O lote foi conciliado contra a fotografia atualmente vigente daquela área.
-9. Todas as linhas que exigem decisão estão resolvidas; não há homônimo ou divergência crítica pendente.
-10. Toda decisão de exclusão lógica tem justificativa não vazia.
-11. O identificador idempotente e o hash do payload foram recebidos e validados.
+6. O servidor carrega a validação técnica persistida do parser; ela corresponde ao SHA-256 do arquivo deste lote, tem quantidade de páginas igual à confirmada e registra `validacao_totais_aprovada = true`.
+7. `pendencias_de_revisao` está presente e vazio; não há divergência estrutural, página sem texto útil, duplicidade ou linha inválida pendente.
+8. Todas as páginas esperadas estão registradas e processadas; não há página pendente ou com falha.
+9. O hash e a fotografia-base foram registrados no lote.
+10. O lote foi conciliado contra a fotografia atualmente vigente daquela área.
+11. Todas as linhas que exigem decisão estão resolvidas; não há homônimo ou divergência crítica pendente.
+12. Toda decisão de exclusão lógica tem justificativa não vazia.
+13. O identificador idempotente e o hash do payload foram recebidos e validados.
 
 O ator, perfil, vínculo de área e instante da operação devem vir do servidor. Não aceitar essas informações como autoridade do navegador.
 
@@ -178,6 +180,8 @@ applyApprovedImport(session, batchId, operationId, payload):
     assert actor linked to batch.area_id
     assert batch.status == AGUARDANDO_REVISAO
     assert batch completeness confirmed
+    assert persisted parser validation matches batch file hash
+    assert parser totals approved and no review pendencies
     assert every expected page processed
     assert no unresolved blocking line
     assert exclusion decisions have reasons
@@ -241,7 +245,7 @@ A implementação deve usar parâmetros SQL, não concatenar valores do usuário
 Antes de implementar, revisar estes pontos:
 - A tabela `importacoes` não tem ainda um campo formal de confirmação humana de completude e seu ator/horário.
 - O estado atual de lote não contém todos os estados do fluxo especificado (por exemplo, `VALIDANDO`, `INCOMPLETA`, `AGUARDANDO_CONFIRMACAO_COMPLETUDE`); uma migration pode ser necessária.
-- A migration 005 cria rastreabilidade de páginas, mas não cria função de validação de completude nem serviço de aplicação.
+- A migration 005 cria rastreabilidade de páginas, mas não cria função de validação de completude nem serviço de aplicação. A pré-validação pura exige que a API carregue do banco o resultado técnico persistido do parser, com hash correspondente, totais aprovados e lista de pendências vazia.
 - A migration 006 formaliza a idempotência do comando do lote em `importacao_operacoes`; a migration 005 mantém `importacao_linhas.operation_id` como identificador único por linha. A API precisa manter os dois níveis separados.
 - A matriz de permissão ainda não autoriza Chefe, Auxiliar ou Administrador a aprovar/aplicar por presunção.
 - A estratégia de armazenamento e retenção do PDF original permanece pendente.
