@@ -483,6 +483,37 @@ function identificarSequenciaPaginas(paginas) {
   return pendencias;
 }
 
+function identificarPaginasComDimensoesDivergentes(paginas, tolerancia = 1) {
+  const validas = (paginas || []).filter((pagina) =>
+    Number.isFinite(pagina?.larguraPagina) &&
+    Number.isFinite(pagina?.alturaPagina) &&
+    pagina.larguraPagina > 0 &&
+    pagina.alturaPagina > 0
+  );
+  if (validas.length !== (paginas || []).length || validas.length === 0) {
+    return (paginas || [])
+      .filter((pagina) => !Number.isFinite(pagina?.larguraPagina) ||
+        !Number.isFinite(pagina?.alturaPagina) ||
+        pagina.larguraPagina <= 0 || pagina.alturaPagina <= 0)
+      .map((pagina) => ({
+        pagina: Number.isInteger(pagina?.numero) ? pagina.numero : null,
+        motivo: 'DIMENSOES_PAGINA_INVALIDAS'
+      }));
+  }
+
+  const referencia = validas[0];
+  return validas
+    .filter((pagina) =>
+      Math.abs(pagina.larguraPagina - referencia.larguraPagina) > tolerancia ||
+      Math.abs(pagina.alturaPagina - referencia.alturaPagina) > tolerancia ||
+      (pagina.rotacao || 0) !== (referencia.rotacao || 0)
+    )
+    .map((pagina) => ({
+      pagina: Number.isInteger(pagina.numero) ? pagina.numero : null,
+      motivo: 'DIMENSOES_OU_ROTACAO_DIVERGENTES'
+    }));
+}
+
 function identificarPaginasSemTextoUtil(paginas) {
   return (paginas || [])
     .filter((pagina) => !String(pagina?.textoCorpo || '').trim())
@@ -537,6 +568,8 @@ async function extrairPdf(buffer) {
       const linhas = agruparItensEmLinhas(conteudo.items).map((linha) => ({ ...linha, pagina: numero }));
       const estrutura = identificarEstruturaDaPagina(linhas, ultimaCela);
       const larguraPagina = pagina.view[2] - pagina.view[0];
+      const alturaPagina = pagina.view[3] - pagina.view[1];
+      const rotacao = Number.isFinite(pagina.rotate) ? pagina.rotate : 0;
       const linhasPendentes = identificarLinhasComDataSemNome(linhas, pagina.view[2] - pagina.view[0]);
       ultimaCela = estrutura.ultimaCela;
       const texto = linhas.map((linha) => linha.texto).join('\n');
@@ -553,6 +586,8 @@ async function extrairPdf(buffer) {
       paginas.push({
         numero,
         larguraPagina,
+        alturaPagina,
+        rotacao,
         quantidadeCaracteres: texto.length,
         hashTexto: crypto.createHash('sha256').update(textoCorpoParaHash, 'utf8').digest('hex'),
         textoExtraido: texto,
@@ -599,6 +634,7 @@ async function extrairPdf(buffer) {
   const registrosSemSetorTrabalho = registrosExtraidos.filter((registro) => !limparCampo(registro.setorTrabalho));
   const pendenciasSequenciaPaginas = identificarSequenciaPaginas(paginas);
   const paginasSemTextoUtil = identificarPaginasSemTextoUtil(paginas);
+  const paginasComDimensoesDivergentes = identificarPaginasComDimensoesDivergentes(paginas);
   const duplicidades = identificarRegistrosDuplicados(registrosExtraidos);
   const paginasDuplicadas = identificarPaginasDuplicadas(paginas);
   const validacaoCelas = validarTotaisPorCela(totais, registrosExtraidos, celas);
@@ -614,6 +650,7 @@ async function extrairPdf(buffer) {
     ...linhasPendentes,
     ...pendenciasSequenciaPaginas,
     ...paginasSemTextoUtil,
+    ...paginasComDimensoesDivergentes,
     ...duplicidades,
     ...paginasDuplicadas,
     ...registrosSemCela,
@@ -645,6 +682,7 @@ async function extrairPdf(buffer) {
     paginasSemTexto,
     quantidadePaginasSemTextoUtil: paginasSemTextoUtil.length,
     paginasSemTextoUtil: paginasSemTextoUtil.map((item) => item.pagina),
+    paginasComDimensoesDivergentes,
     pendenciasSequenciaPaginas,
     pendenciasEstrutura: paginas.flatMap((pagina) => pagina.pendenciasEstrutura || []),
     celasIdentificadas: celas,
@@ -683,6 +721,7 @@ module.exports = {
   identificarPaginasDuplicadas,
   identificarSequenciaPaginas,
   identificarPaginasSemTextoUtil,
+  identificarPaginasComDimensoesDivergentes,
   extrairDataBr,
   aplicarPendenciasNaValidacao,
   extrairPdf
