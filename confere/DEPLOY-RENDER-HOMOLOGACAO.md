@@ -80,3 +80,29 @@ O script bloqueia a criação se já houver qualquer usuário. Não executar nov
 - Nenhum dado real foi carregado.
 
 O serviço permanece em homologação técnica. A auditoria das dependências isoladas está sem alertas e o deploy está `live`, mas ainda é necessário testar a rota `/health` por HTTP externo, login/sessão/senha diária e provisionar o administrador com segurança. Não usar com dados reais ainda.
+
+
+## Armazenamento privado S3 — preparado, ainda bloqueado
+
+O código contém adaptador S3 compatível, mas o serviço NÃO deve receber PDFs enquanto o provedor e o bucket não forem aprovados e configurados. O serviço Render permanece Free e sem disco persistente; não habilitar armazenamento local no filesystem efêmero.
+
+Configuração esperada no painel protegido do Render, somente após aprovação:
+- `CONFERE_PDF_STORAGE=s3`
+- `CONFERE_PDF_S3_BUCKET`: nome do bucket privado
+- `CONFERE_PDF_S3_REGION=sa-east-1`
+- `CONFERE_PDF_S3_PREFIX=confere-pdfs`
+- `CONFERE_PDF_S3_ENDPOINT`: somente para endpoint compatível customizado, sempre HTTPS
+- `CONFERE_PDF_S3_FORCE_PATH_STYLE=false` (alterar somente se o provedor exigir)
+- Credenciais por IAM Role ou variáveis secretas protegidas; nunca salvar no Git, Postgres ou logs
+- `CONFERE_PDF_S3_READY=true`: último passo manual, depois de validar todos os itens abaixo
+
+Checklist obrigatório antes de definir READY:
+1. Bucket criado em São Paulo (`sa-east-1`) e sem acesso público.
+2. Block Public Access ativado em todas as opções e política de bucket restringindo leitura/escrita à identidade do serviço.
+3. Criptografia em repouso habilitada; o adaptador também solicita SSE-S3 (`AES256`) em cada upload.
+4. Regra de ciclo de vida configurada conforme prazo de retenção aprovado, incluindo expurgo e eventuais versões.
+5. Credencial de aplicação com privilégio mínimo apenas no prefixo necessário (Put/Get/Delete); sem permissões administrativas.
+6. Auditoria/logs do provedor revisados e sem registrar conteúdo ou credenciais.
+7. Testes sintéticos de upload, leitura, hash e exclusão concluídos antes de qualquer PDF real.
+
+Enquanto qualquer item estiver pendente, deixar `CONFERE_PDF_S3_READY` ausente. Nesse estado, a aplicação retorna 503 para upload e validação, sem aceitar arquivo. Não inserir credenciais ou PDFs reais nesta etapa.
