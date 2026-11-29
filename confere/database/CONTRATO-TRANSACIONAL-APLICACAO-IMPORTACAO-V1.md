@@ -2,7 +2,7 @@
 
 **Status:** especificação para implementação; não é migration nem código de produção.  
 **Branch:** `feature/confere-pavilhoes`  
-**Dependências:** migrations 001, 002 e 005; fluxo de importação PDF v1; validação de PDF completo v1.  
+**Dependências:** migrations 001, 002, 005 e 006; fluxo de importação PDF v1; validação de PDF completo v1.  
 **Objetivo:** definir uma única operação atômica para aplicar decisões aprovadas de um lote, atualizar a fotografia vigente da área e preservar histórico.
 
 ## 1. Regra central
@@ -96,7 +96,12 @@ A API deve aceitar um `operation_id` único por solicitação lógica e calcular
 - Falha/rollback antes do commit: não deixar operação marcada como concluída.
 - Não gerar um novo `operation_id` automaticamente ao repetir a mesma requisição do cliente.
 
-A unicidade de `importacao_linhas.operation_id` evita duplicação por linha, mas não substitui a idempotência do comando de aplicação do lote. Avaliar uma tabela própria de operações de importação ou reutilizar `operacoes_sincronizadas` com semântica formal definida.
+**Há dois níveis distintos de identificador, que não podem ser confundidos:**
+
+- `importacao_operacoes.operation_id` (migration 006): identifica a solicitação lógica de aplicação do lote. É a chave idempotente enviada pelo cliente e validada pelo servidor; a tabela guarda também `importacao_id`, ator, hash canônico, estado e resultado.
+- `importacao_linhas.operation_id` (migration 005): identifica a aplicação de uma única linha. A constraint `UNIQUE` dessa coluna impede reutilizar o mesmo UUID em várias linhas. O servidor deve gerar um UUID distinto por linha aplicada e gravá-lo também no evento correspondente de `historico_eventos.operation_id`, cuja coluna também é única. O `operation_id` do comando do lote deve ser preservado como correlação da operação em `auditoria.correlation_id` e no registro de `importacao_operacoes`.
+
+Assim, um comando de lote pode aplicar muitas linhas sem violar a unicidade por linha nem perder a possibilidade de repetir com segurança o comando inteiro. Não reutilizar o UUID do comando como `importacao_linhas.operation_id` ou `historico_eventos.operation_id`.
 
 ## 7. Aplicação por tipo de decisão
 
@@ -237,7 +242,7 @@ Antes de implementar, revisar estes pontos:
 - A tabela `importacoes` não tem ainda um campo formal de confirmação humana de completude e seu ator/horário.
 - O estado atual de lote não contém todos os estados do fluxo especificado (por exemplo, `VALIDANDO`, `INCOMPLETA`, `AGUARDANDO_CONFIRMACAO_COMPLETUDE`); uma migration pode ser necessária.
 - A migration 005 cria rastreabilidade de páginas, mas não cria função de validação de completude nem serviço de aplicação.
-- `operation_id` em `importacao_linhas` é por linha; é necessário formalizar idempotência do comando do lote.
+- A migration 006 formaliza a idempotência do comando do lote em `importacao_operacoes`; a migration 005 mantém `importacao_linhas.operation_id` como identificador único por linha. A API precisa manter os dois níveis separados.
 - A matriz de permissão ainda não autoriza Chefe, Auxiliar ou Administrador a aprovar/aplicar por presunção.
 - A estratégia de armazenamento e retenção do PDF original permanece pendente.
 
