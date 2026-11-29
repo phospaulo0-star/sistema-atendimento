@@ -26,7 +26,8 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - O SDK usa a cadeia padrão de credenciais (preferencialmente IAM Role). Nenhuma chave é armazenada no código, no banco ou em arquivos versionados.
 - O adaptador S3 permanece BLOQUEADO por padrão. Além de bucket e região, é obrigatório definir `CONFERE_PDF_S3_READY=true` somente após revisão externa do bucket privado, bloqueio total de acesso público, criptografia, ciclo de vida/retencao, credenciais mínimas e auditoria.
 - O código não consegue comprovar sozinho a política de acesso público nem a regra de retenção configurada no provedor. O sinalizador `READY` é uma liberação operacional manual e não substitui a revisão no painel do provedor.
-- O provedor, bucket e prazo de retenção ainda não foram escolhidos/configurados. Portanto, upload permanece bloqueado.
+- O provedor e o bucket ainda não foram escolhidos/configurados. A retenção dos PDFs originais fica, provisoriamente, sem prazo automático de expiração: não configurar regra de lifecycle/expurgo que apague objetos ou versões até aprovação formal de uma política de guarda.
+- A ausência de expurgo automático não significa retenção definitiva. O prazo e o procedimento de descarte deverão ser definidos conforme a tabela de temporalidade e as regras institucionais aplicáveis, com autorização e auditoria antes de qualquer exclusão.
 
 ## Validação e segurança dos dados
 
@@ -62,7 +63,7 @@ No diretório `confere/`:
 ## Próximas decisões
 
 1. Escolher o provedor S3 e criar bucket privado na região de São Paulo (`sa-east-1`).
-2. Definir prazo de retenção, expurgo e auditoria dos originais.
+2. Aprovar formalmente prazo de guarda, descarte e auditoria dos originais; até lá, manter expurgo automático desativado.
 3. Configurar bloqueio público total, criptografia, ciclo de vida e credenciais mínimas no provedor.
 4. Provisionar credenciais no painel protegido, nunca no Git, e somente então liberar `CONFERE_PDF_S3_READY=true`.
 5. Testar upload e validação com PDFs sintéticos/sanitizados.
