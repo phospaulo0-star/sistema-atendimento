@@ -105,7 +105,7 @@ Os testes correspondentes foram acrescentados em `confere/importacao/regras-apli
 
 ## Situação das migrations de importação
 
-- As migrations 005 e 006 permanecem versionadas para revisão; não foram aplicadas à branch permanente `confere-dev`.
+- As estruturas correspondentes às migrations 005 e 006 foram encontradas na branch permanente `confere-dev` durante inspeção de schema em 29/11/2026 (tabelas `importacao_paginas`, `fotografias_area`, `importacao_operacoes`, colunas de completude e constraints relacionadas). A documentação anterior que dizia que 005/006 não estavam aplicadas estava desatualizada e foi corrigida por esta observação.
 - A migration 005 registra páginas, fotografias e identificador idempotente por linha.
 - A migration 006 registra confirmação formal de completude e idempotência do comando de aplicação do lote.
 - No contrato transacional, o identificador do comando (`importacao_operacoes.operation_id`) é distinto dos identificadores únicos por linha (`importacao_linhas.operation_id` e `historico_eventos.operation_id`). A API também deve correlacionar auditorias pelo identificador do comando.
@@ -127,3 +127,19 @@ A função `validarPreCondicoesAplicacao` passou a exigir uma projeção técnic
 
 - `../importacao/repositorio-validacao-pdf.js` implementa a gravação parametrizada do envelope sob `SELECT ... FOR UPDATE` no lote, aloca tentativa sequencial, confere o SHA-256 com o arquivo da importação e projeta o registro persistido para a pré-validação. O chamador é responsável por abrir/confirmar/reverter a transação e autenticar o operador.
 - `../importacao/repositorio-validacao-pdf.test.js` usa um cliente PostgreSQL simulado para verificar a ordem das consultas, sequência, hash, lote encerrado e projeção. Esses testes são unitários com mock; ainda não comprovam comportamento real do PostgreSQL, locks concorrentes, constraints ou rollback real.
+
+
+### Teste de integração da migration 007 (29/11/2026)
+
+A migration 007 foi preparada e testada em uma branch Neon temporária derivada de `confere-dev`, sem aplicar alterações à branch permanente. Foram verificados:
+
+- criação da tabela, colunas, FKs, checks, índice de consulta e unicidade por `(importacao_id, tentativa)`;
+- `confere_app` com SELECT/INSERT e sem UPDATE/DELETE/TRUNCATE;
+- inserção sintética válida, sem dados de internos;
+- bloqueio de tentativa duplicada pela constraint única;
+- bloqueio de divergência entre `quantidade_pendencias` e o tamanho do array JSON;
+- rollback transacional: após falha por tentativa duplicada, a tentativa anterior da mesma transação não permaneceu gravada;
+- duas transações concorrentes que bloquearam o mesmo lote receberam tentativas sequenciais 2 e 3;
+- descarte da branch temporária ao final dos testes.
+
+A migration 007 continua apenas versionada no GitHub. Nenhuma tabela foi criada na branch permanente `confere-dev`. O relatório detalhado está em `migrations/VALIDACAO-007-2026-11-29.md`.
