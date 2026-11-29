@@ -124,3 +124,6 @@ A função `validarPreCondicoesAplicacao` passou a exigir uma projeção técnic
 - `../importacao/envelope-validacao-pdf.test.js` verifica a sanitização e os campos obrigatórios.
 - A API deverá criar cada tentativa sob lock do lote, consultar a última tentativa por número e tratar a tabela como append-only. A role da aplicação deverá ter somente SELECT/INSERT nessa tabela.
 - A migration 007 ainda exige revisão de schema, privilégios e testes em branch Neon temporária. Não foi aplicada à branch permanente nem houve alteração no Render.
+
+- `../importacao/repositorio-validacao-pdf.js` implementa a gravação parametrizada do envelope sob `SELECT ... FOR UPDATE` no lote, aloca tentativa sequencial, confere o SHA-256 com o arquivo da importação e projeta o registro persistido para a pré-validação. O chamador é responsável por abrir/confirmar/reverter a transação e autenticar o operador.
+- `../importacao/repositorio-validacao-pdf.test.js` usa um cliente PostgreSQL simulado para verificar a ordem das consultas, sequência, hash, lote encerrado e projeção. Esses testes são unitários com mock; ainda não comprovam comportamento real do PostgreSQL, locks concorrentes, constraints ou rollback real.
