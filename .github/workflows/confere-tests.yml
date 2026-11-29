@@ -54,6 +54,10 @@ jobs:
               ' | fixAvailable=' + JSON.stringify(item.fixAvailable));
           }
           NODE
+      - name: Instalar dependências da aplicação principal para os testes de integração
+        run: npm ci --ignore-scripts --no-audit
+      - name: Instalar dependências isoladas do CONFERE
+        run: npm ci --prefix confere --ignore-scripts --no-audit
       - name: Executar testes de segurança, autorização e importação
         run: node --test confere/seguranca/*.test.js confere/importacao/*.test.js
       - name: Verificar sintaxe dos módulos do CONFERE
