@@ -25,7 +25,13 @@ function contexto(overrides = {}) {
     aplicacao_status: 'NAO_APLICADA'
   }];
   const confirmacaoCompletude = {
-    confirmada: true, usuario_id: 'u1', quantidade_paginas: 2
+    confirmada: true,
+    usuario_id: 'u-upload',
+    usuario_ativo: true,
+    perfil: 'CHEFE',
+    areas: [],
+    confirmado_em: '2026-11-26T00:00:00Z',
+    quantidade_paginas: 2
   };
   return {
     usuario, area, lote, fotografiaVigente, paginas, linhas, confirmacaoCompletude,
@@ -131,4 +137,53 @@ test('nega decisão que exige interno sem cadastro de destino', () => {
     aplicacao_status: 'NAO_APLICADA', interno_sugerido_id: null
   }]});
   erroCodigo(() => validarPreCondicoesAplicacao(c), 'INTERNO_ALVO_AUSENTE');
+});
+
+
+test('aceita confirmação do PDF por Chefe e aplicação por Responsável distinto', () => {
+  const c = contexto();
+  assert.equal(validarPreCondicoesAplicacao(c).valido, true);
+});
+
+test('aceita confirmação por Auxiliar para qualquer área', () => {
+  const c = contexto({
+    confirmacaoCompletude: {
+      confirmada: true, usuario_id: 'aux1', usuario_ativo: true,
+      perfil: 'AUXILIAR', areas: [], confirmado_em: '2026-11-26T00:00:00Z',
+      quantidade_paginas: 2
+    }
+  });
+  assert.equal(validarPreCondicoesAplicacao(c).valido, true);
+});
+
+test('nega confirmação por Responsável sem vínculo com a área', () => {
+  const c = contexto({
+    confirmacaoCompletude: {
+      confirmada: true, usuario_id: 'resp2', usuario_ativo: true,
+      perfil: 'RESPONSAVEL_AREA', areas: ['a2'],
+      confirmado_em: '2026-11-26T00:00:00Z', quantidade_paginas: 2
+    }
+  });
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'CONFIRMADOR_SEM_VINCULO_AREA');
+});
+
+test('nega confirmação por Administrador enquanto a permissão não estiver definida', () => {
+  const c = contexto({
+    confirmacaoCompletude: {
+      confirmada: true, usuario_id: 'admin1', usuario_ativo: true,
+      perfil: 'ADMINISTRADOR', areas: ['a1'],
+      confirmado_em: '2026-11-26T00:00:00Z', quantidade_paginas: 2
+    }
+  });
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'PERFIL_CONFIRMADOR_INVALIDO');
+});
+
+test('nega confirmação sem identificação ou data do operador', () => {
+  const c = contexto({
+    confirmacaoCompletude: {
+      confirmada: true, usuario_id: '', usuario_ativo: true,
+      perfil: 'CHEFE', confirmado_em: null, quantidade_paginas: 2
+    }
+  });
+  erroCodigo(() => validarPreCondicoesAplicacao(c), 'ATOR_CONFIRMACAO_AUSENTE');
 });
