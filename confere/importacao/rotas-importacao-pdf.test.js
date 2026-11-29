@@ -18,7 +18,7 @@ function criarPool() {
       if (sql.includes('INSERT INTO confere.importacoes')) {
         return { rows: [{
           id: values[0], area_id: values[1], status: 'RECEBIDA',
-          arquivo_hash_sha256: values[3], recebido_em: '2026-11-28T00:00:00Z'
+          arquivo_hash_sha256: values[3], criado_em: '2026-11-28T00:00:00Z'
         }], rowCount: 1 };
       }
       throw new Error('SQL não esperado: ' + sql);
