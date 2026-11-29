@@ -17,7 +17,7 @@ function contexto(overrides = {}) {
   const fotografiaVigente = { id: 'f1' };
   const paginas = [
     { numero_pagina: 1, quantidade_linhas: 1, status_extracao: 'PROCESSADA', processada_em: '2026-11-26T00:00:00Z' },
-    { numero_pagina: 2, status_extracao: 'VAZIA_VALIDADA', processada_em: '2026-11-26T00:00:00Z' }
+    { numero_pagina: 2, quantidade_linhas: 0, status_extracao: 'VAZIA_VALIDADA', processada_em: '2026-11-26T00:00:00Z' }
   ];
   const linhas = [{
     id: 'line1', pagina: 1, status_linha: 'APROVADA', decisao: 'INCLUIR',
