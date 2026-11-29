@@ -22,7 +22,7 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - Sem backend persistente configurado, o endpoint responde HTTP 503 e não aceita nem registra o PDF.
 - A integração da rota foi implementada na branch, mas o CI e o teste de integração com o Neon de homologação ainda precisam confirmar a execução ponta a ponta.
 - O backend local de desenvolvimento/testes grava com permissões restritas e nomes UUID. Em Render, filesystem local só pode ser usado sob volume persistente montado em `/var/data`; o disco efêmero é bloqueado.
-- Adaptador S3 compatível não foi ativado. Fornecedor, endpoint, bucket privado, criptografia, credenciais e retenção precisam ser definidos no ambiente protegido antes de habilitar upload em homologação.
+- Adaptador S3 foi implementado com AWS SDK v3, envio/leitura/exclusão, hash SHA-256, limite de 25 MB e criptografia no servidor `AES256`. A região é validada como São Paulo (`sa-east-1`); endpoint customizado exige HTTPS. O SDK usa a cadeia padrão de credenciais (preferencialmente IAM Role), sem chaves no código.\n- O adaptador S3 permanece BLOQUEADO por padrão. Para habilitá-lo, além de bucket e região, é obrigatório definir `CONFERE_PDF_S3_READY=true` somente após checklist externo: bucket privado, bloqueio total de acesso público, criptografia e regra de ciclo de vida/retencao revisadas, credenciais mínimas e logs/auditoria. O bucket e a política de retenção ainda não foram escolhidos/configurados.\n- A aplicação não consegue provar sozinha que a política de acesso público ou o ciclo de vida do bucket está correto; o sinalizador `READY` é uma liberação operacional manual e não substitui a revisão no provedor.
 
 ## Validação e segurança dos dados
 
