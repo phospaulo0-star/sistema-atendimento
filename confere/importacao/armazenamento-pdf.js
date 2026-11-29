@@ -232,6 +232,7 @@ function criarArmazenamentoPdf() {
       chavePublicavel: process.env.CONFERE_SUPABASE_PUBLISHABLE_KEY,
       email: process.env.CONFERE_SUPABASE_STORAGE_EMAIL,
       senha: process.env.CONFERE_SUPABASE_STORAGE_PASSWORD,
+      usuarioId: process.env.CONFERE_SUPABASE_STORAGE_USER_ID,
       bucket,
       prefixo: process.env.CONFERE_SUPABASE_STORAGE_PREFIX || 'confere-pdfs'
     });
