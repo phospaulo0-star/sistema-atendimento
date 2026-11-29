@@ -111,9 +111,9 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
         arquivoSalvo = true;
         const lote = await client.query(
           `INSERT INTO confere.importacoes
-             (id, area_id, enviado_por, status, arquivo_hash_sha256, arquivo_nome, arquivo_mime_type, arquivo_tamanho_bytes, recebido_em)
-           VALUES ($1, $2, $3, 'RECEBIDA', $4, 'relacao.pdf', 'application/pdf', $5, now())
-           RETURNING id, area_id, status, arquivo_hash_sha256, recebido_em`,
+             (id, area_id, enviado_por, status, arquivo_hash_sha256, arquivo_nome, arquivo_tamanho_bytes, criado_em)
+           VALUES ($1, $2, $3, 'RECEBIDA', $4, 'relacao.pdf', $5, now())
+           RETURNING id, area_id, status, arquivo_hash_sha256, criado_em`,
           [importacaoId, areaId, usuario.id, hash, armazenado.tamanhoBytes]
         );
         await client.query('COMMIT');
@@ -125,7 +125,7 @@ function criarRouterImportacaoPdf({ express, pool, sessoes, servicoSenhasDiarias
             status: lote.rows[0].status,
             hashArquivoSha256: lote.rows[0].arquivo_hash_sha256,
             tamanhoBytes: armazenado.tamanhoBytes,
-            recebidoEm: lote.rows[0].recebido_em
+            recebidoEm: lote.rows[0].criado_em
           }
         });
       } catch (error) {
