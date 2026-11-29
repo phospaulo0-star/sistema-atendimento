@@ -35,5 +35,5 @@ CREATE TABLE confere.importacao_validacoes (
 CREATE INDEX ix_importacao_validacoes_lote_tentativa
  ON confere.importacao_validacoes(importacao_id, tentativa DESC);
 
-COMMENT ON TABLE confere.importacao_validacoes IS
+REVOKE UPDATE, DELETE, TRUNCATE ON TABLE confere.importacao_validacoes FROM confere_app;\nGRANT SELECT, INSERT ON TABLE confere.importacao_validacoes TO confere_app;\n\nCOMMENT ON TABLE confere.importacao_validacoes IS
  'Histórico de tentativas de validação técnica; a API deve tratá-lo como append-only e conceder à role de aplicação somente SELECT/INSERT, nunca UPDATE/DELETE. Armazenar apenas metadados e pendências sanitizadas.';
