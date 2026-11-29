@@ -13,6 +13,7 @@ const {
   identificarLinhasComDataSemNome,
   identificarRegistrosDuplicados,
   identificarPaginasDuplicadas,
+  identificarPaginasComDimensoesDivergentes,
   aplicarPendenciasNaValidacao
 } = require('./leitor-pdf');
 
@@ -522,6 +523,34 @@ test('sinaliza nomes repetidos na mesma cela sem mesclar nem excluir registros',
     { nome: 'NOME REPETIDO', cela: '009', pagina: 2 },
     { nome: 'Nome Repetido', cela: '009', pagina: 3 }
   ])[0].indices.length, 3);
+});
+
+test('aceita páginas com dimensões e rotação uniformes', () => {
+  assert.deepEqual(identificarPaginasComDimensoesDivergentes([
+    { numero: 1, larguraPagina: 595.5, alturaPagina: 842, rotacao: 0 },
+    { numero: 2, larguraPagina: 595.2, alturaPagina: 842.4, rotacao: 0 }
+  ]), []);
+});
+
+test('sinaliza páginas com dimensões ou rotação divergentes', () => {
+  assert.deepEqual(identificarPaginasComDimensoesDivergentes([
+    { numero: 1, larguraPagina: 595.5, alturaPagina: 842, rotacao: 0 },
+    { numero: 2, larguraPagina: 842, alturaPagina: 595.5, rotacao: 90 },
+    { numero: 3, larguraPagina: 595.5, alturaPagina: 842, rotacao: 0 }
+  ]), [{
+    pagina: 2,
+    motivo: 'DIMENSOES_OU_ROTACAO_DIVERGENTES'
+  }]);
+});
+
+test('sinaliza página com dimensões inválidas', () => {
+  assert.deepEqual(identificarPaginasComDimensoesDivergentes([
+    { numero: 1, larguraPagina: 595.5, alturaPagina: 842, rotacao: 0 },
+    { numero: 2, larguraPagina: 0, alturaPagina: 842, rotacao: 0 }
+  ]), [{
+    pagina: 2,
+    motivo: 'DIMENSOES_PAGINA_INVALIDAS'
+  }]);
 });
 
 test('identifica páginas com conteúdo textual idêntico e informa os números', () => {
