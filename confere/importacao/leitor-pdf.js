@@ -483,6 +483,11 @@ function identificarSequenciaPaginas(paginas) {
   return pendencias;
 }
 
+function normalizarRotacaoPagina(rotacao) {
+  const valor = Number.isFinite(rotacao) ? rotacao : 0;
+  return ((valor % 360) + 360) % 360;
+}
+
 function identificarPaginasComDimensoesDivergentes(paginas, tolerancia = 1) {
   const lista = paginas || [];
   const validas = lista.filter((pagina) =>
@@ -506,7 +511,7 @@ function identificarPaginasComDimensoesDivergentes(paginas, tolerancia = 1) {
   for (const pagina of validas) {
     if (Math.abs(pagina.larguraPagina - referencia.larguraPagina) > tolerancia ||
         Math.abs(pagina.alturaPagina - referencia.alturaPagina) > tolerancia ||
-        (pagina.rotacao || 0) !== (referencia.rotacao || 0)) {
+        normalizarRotacaoPagina(pagina.rotacao) !== normalizarRotacaoPagina(referencia.rotacao)) {
       pendencias.push({
         pagina: Number.isInteger(pagina.numero) ? pagina.numero : null,
         motivo: 'DIMENSOES_OU_ROTACAO_DIVERGENTES'
@@ -724,6 +729,7 @@ module.exports = {
   identificarSequenciaPaginas,
   identificarPaginasSemTextoUtil,
   identificarPaginasComDimensoesDivergentes,
+  normalizarRotacaoPagina,
   extrairDataBr,
   aplicarPendenciasNaValidacao,
   extrairPdf
