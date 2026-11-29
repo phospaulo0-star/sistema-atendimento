@@ -20,9 +20,13 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - A resposta contém apenas identificadores e metadados mínimos do lote; não retorna nomes, linhas ou dados pessoais extraídos.
 - O PDF original fica em armazenamento privado separado, não no PostgreSQL.
 - Sem backend persistente configurado, o endpoint responde HTTP 503 e não aceita nem registra o PDF.
-- A integração da rota foi implementada na branch, mas o CI e o teste de integração com o Neon de homologação ainda precisam confirmar a execução ponta a ponta.
+- A integração da rota está implementada, mas CI e teste ponta a ponta com banco de homologação ainda precisam confirmar o fluxo completo.
 - O backend local de desenvolvimento/testes grava com permissões restritas e nomes UUID. Em Render, filesystem local só pode ser usado sob volume persistente montado em `/var/data`; o disco efêmero é bloqueado.
-- Adaptador S3 foi implementado com AWS SDK v3, envio/leitura/exclusão, hash SHA-256, limite de 25 MB e criptografia no servidor `AES256`. A região é validada como São Paulo (`sa-east-1`); endpoint customizado exige HTTPS. O SDK usa a cadeia padrão de credenciais (preferencialmente IAM Role), sem chaves no código.\n- O adaptador S3 permanece BLOQUEADO por padrão. Para habilitá-lo, além de bucket e região, é obrigatório definir `CONFERE_PDF_S3_READY=true` somente após checklist externo: bucket privado, bloqueio total de acesso público, criptografia e regra de ciclo de vida/retencao revisadas, credenciais mínimas e logs/auditoria. O bucket e a política de retenção ainda não foram escolhidos/configurados.\n- A aplicação não consegue provar sozinha que a política de acesso público ou o ciclo de vida do bucket está correto; o sinalizador `READY` é uma liberação operacional manual e não substitui a revisão no provedor.
+- O adaptador S3 foi implementado com AWS SDK v3: upload, leitura e exclusão, hash SHA-256, limite de 25 MB e criptografia no servidor `AES256`. A região é validada como São Paulo (`sa-east-1`); endpoint customizado exige HTTPS.
+- O SDK usa a cadeia padrão de credenciais (preferencialmente IAM Role). Nenhuma chave é armazenada no código, no banco ou em arquivos versionados.
+- O adaptador S3 permanece BLOQUEADO por padrão. Além de bucket e região, é obrigatório definir `CONFERE_PDF_S3_READY=true) somente após revisão externa do bucket privado, bloqueio total de acesso público, criptografia, ciclo de vida/retencao, credenciais mínimas e auditoria.
+- O código não consegue comprovar sozinho a política de acesso público nem a regra de retenção configurada no provedor. O sinalizador `READY` é uma liberação operacional manual e não substitui a revisão no painel do provedor.
+- O provedor, bucket e prazo de retenção ainda não foram escolhidos/configurados. Portanto, upload permanece bloqueado.
 
 ## Validação e segurança dos dados
 
@@ -57,10 +61,11 @@ No diretório `confere/`:
 
 ## Próximas decisões
 
-1. Escolher armazenamento privado persistente e região compatível com os requisitos do projeto.
-2. Definir retenção, expurgo e auditoria dos originais.
-3. Provisionar credenciais no painel protegido, nunca no Git.
-4. Testar upload e validação com PDFs sintéticos/sanitizados.
-5. Calibrar extração estruturada, staging e tela de revisão.
-6. Revisar migrations antes de qualquer alteração no Neon de homologação.
-7. Integrar ao sistema principal somente após autorização expressa.
+1. Escolher o provedor S3 e criar bucket privado na região de São Paulo (`sa-east-1`).
+2. Definir prazo de retenção, expurgo e auditoria dos originais.
+3. Configurar bloqueio público total, criptografia, ciclo de vida e credenciais mínimas no provedor.
+4. Provisionar credenciais no painel protegido, nunca no Git, e somente então liberar `CONFERE_PDF_S3_READY=true`.
+5. Testar upload e validação com PDFs sintéticos/sanitizados.
+6. Calibrar extração estruturada, staging e tela de revisão.
+7. Revisar migrations antes de qualquer alteração no Neon de homologação.
+8. Integrar ao sistema principal somente após autorização expressa.
