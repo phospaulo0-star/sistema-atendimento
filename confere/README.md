@@ -24,21 +24,44 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - O backend local de desenvolvimento/testes grava com permissões restritas e nomes UUID. Em Render, filesystem local só pode ser usado sob volume persistente montado em `/var/data`; o disco efêmero é bloqueado.
 - O adaptador AWS S3 permanece como alternativa técnica anterior, mas não é o provedor escolhido para esta homologação. Não configurar credenciais AWS nem definir `CONFERE_PDF_S3_READY=true`.
 - A opção atual de homologação é o Supabase Storage, no projeto separado em São Paulo (`sa-east-1`), com bucket privado `confere-pdfs-testes`, limite de 25 MB e MIME `application/pdf`.
-- O bucket deve continuar sem acesso público. As políticas específicas estão documentadas em `importacao/supabase-storage-policies.sql` e dependem do UUID exato da identidade Auth técnica, validado também pelo adaptador antes de cada operação.
+- O bucket deve continuar sem acesso público. As políticas específicas estão documentadas em `importacao/supabase-storage-policies.sql` e restringem INSERT, SELECT e DELETE ao UUID confirmado da identidade Auth técnica, ao bucket e ao primeiro diretório `confere-pdfs`.
 - O prazo de guarda dos originais continua sem expiração automática até aprovação formal da política institucional. Não configurar expurgo automático.
 - A ausência de expurgo automático não significa retenção definitiva. O prazo e o procedimento de descarte deverão seguir a tabela de temporalidade e as regras institucionais aplicáveis, com autorização e auditoria.
 
 ## Supabase Storage (homologação)
 
-- Foi preparado um adaptador de armazenamento pela API oficial `@supabase/supabase-js`, usando somente chave publishable/anon e uma identidade técnica dedicada do Supabase Auth.
+- Foi preparado um adaptador de armazenamento pela API oficial `@supabase/supabase-js`, usando somente chave publishable/anon e uma identidade Auth técnica dedicada.
 - O adaptador não usa as chaves S3 de acesso do projeto nem a chave `service_role`, pois essas credenciais podem contornar RLS ou conceder acesso amplo.
 - O bucket `confere-pdfs-testes` deve permanecer privado, com limite de 25 MB e MIME `application/pdf`.
-- A política RLS restringe INSERT, SELECT e DELETE ao UUID exato da identidade Auth técnica, ao bucket `confere-pdfs-testes` e ao primeiro diretório `confere-pdfs`. Não concede UPDATE nem acesso a outros buckets/pastas. A permissão SELECT também pode listar metadados dentro do prefixo autorizado; os nomes dos objetos são UUIDs. O SQL usa um marcador que precisa ser substituído pelo UUID copiado do usuário Auth antes de executar.
-- A senha da identidade técnica, a chave publishable e o UUID autorizado ficam somente em variáveis protegidas do serviço. Nunca usar chave `service_role`, segredo S3 ou credenciais no Git, banco ou mensagens.
+- As políticas RLS cadastradas permitem INSERT, SELECT e DELETE somente ao UUID exato da identidade Auth técnica, dentro do bucket `confere-pdfs-testes` e do primeiro diretório `confere-pdfs`. Não há política UPDATE. SELECT também permite listar metadados dentro do prefixo autorizado.
+- O arquivo `importacao/supabase-storage-policies.sql` foi atualizado com o UUID confirmado em 30/11/2026. Ele documenta as mesmas três políticas já cadastradas no projeto de homologação; não execute novamente o SQL sem antes verificar as políticas existentes, para evitar erro de nomes duplicados.
+- A senha da identidade técnica, a chave publishable e demais credenciais ficam somente em variáveis protegidas do ambiente local/serviço. Nunca usar chave `service_role`, segredo S3 ou credenciais no Git, banco ou mensagens.
 - O cliente Supabase mantém a sessão técnica em memória e renova o token pela biblioteca oficial; a identidade técnica não é a identidade dos usuários do CONFERE. A autorização de cada operador continua sendo verificada pelo servidor do CONFERE antes das operações.
 - O adaptador Supabase permanece BLOQUEADO por padrão. Exige bucket, URL, chave publishable, e-mail, senha, UUID da identidade técnica e `CONFERE_SUPABASE_STORAGE_READY=true`.
-- Não habilitar READY antes de configurar e revisar as políticas RLS e testar que a identidade técnica não consegue acessar outros buckets, diretórios ou operações.
+- Não habilitar READY antes de concluir os testes reais de isolamento abaixo. Não configurar variáveis no Render nem fazer deploy nesta fase.
 - O uso é exclusivamente de homologação com arquivos sintéticos/sanitizados. Não enviar documentos reais de custodiados.
+
+### Teste real de isolamento RLS (opt-in)
+
+O arquivo `importacao/armazenamento-supabase.integration.test.js` executa um teste externo real, separado dos testes simulados. Ele autentica a identidade técnica e uma segunda conta Auth temporária, confirma os UUIDs e usa somente um PDF sintético aleatório no bucket de homologação.
+
+1. No Dashboard do Supabase de homologação, em **Authentication → Users**, crie uma segunda conta temporária com e-mail controlado por você e senha forte e exclusiva. Confirme o e-mail dessa conta. Não conceda a ela nenhuma política ou permissão especial.
+2. Não use a identidade técnica como segunda conta. O UUID da segunda conta deve ser diferente do UUID autorizado nas políticas.
+3. No computador local confiável, configure as variáveis de ambiente abaixo. Não as coloque no Git, em arquivos versionados, no banco ou no chat:
+   - `CONFERE_SUPABASE_URL`
+   - `CONFERE_SUPABASE_PUBLISHABLE_KEY`
+   - `CONFERE_SUPABASE_STORAGE_EMAIL`
+   - `CONFERE_SUPABASE_STORAGE_PASSWORD`
+   - `CONFERE_SUPABASE_STORAGE_USER_ID`
+   - `CONFERE_SUPABASE_TEST_DENIED_EMAIL`
+   - `CONFERE_SUPABASE_TEST_DENIED_PASSWORD`
+   - Opcional: `CONFERE_SUPABASE_STORAGE_BUCKET` e `CONFERE_SUPABASE_STORAGE_PREFIX` (padrões: `confere-pdfs-testes` e `confere-pdfs`).
+4. No diretório `confere/`, execute `npm run test:integration:supabase`.
+5. O teste verifica que a identidade técnica consegue enviar, baixar e excluir o PDF sintético; a segunda identidade não consegue enviar nem baixar, e sua tentativa de exclusão não remove o objeto.
+6. O teste limpa os objetos aleatórios criados e encerra as duas sessões. Se qualquer verificação falhar, interrompa a homologação e revise as políticas; não habilite upload.
+7. Depois do teste, remova a conta temporária pelo Dashboard se não for mais necessária.
+
+O teste não usa `service_role`, não acessa o Neon e não configura o Render. Se as variáveis não estiverem definidas, o teste é marcado como ignorado. Nunca envie as credenciais pelo chat.
 
 ## Validação e segurança dos dados
 
@@ -68,17 +91,15 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 ## Testes
 
 No diretório `confere/`:
-- `npm test`: testes de autenticação, autorização, senha diária, importação e armazenamento.
+- `npm test`: testes simulados de autenticação, autorização, senha diária, importação e armazenamento.
+- `npm run test:integration:supabase`: teste real de isolamento RLS, somente quando as variáveis locais estiverem configuradas.
 - `npm run check`: verificação sintática dos arquivos JavaScript.
 
 ## Próximas decisões
 
-1. Criar uma identidade Auth controlada pelo responsável e reservada exclusivamente ao serviço de armazenamento; copiar seu UUID.
-2. Substituir o marcador pelo UUID exato e aplicar somente as políticas RLS do arquivo `importacao/supabase-storage-policies.sql` no SQL Editor do projeto Supabase de homologação.
-3. Configurar variáveis protegidas no serviço de homologação, sem ativar `CONFERE_SUPABASE_STORAGE_READY`.
-4. Testar que a identidade técnica só consegue inserir, baixar e excluir PDFs dentro do bucket e prefixo autorizados; negar acesso a outros buckets, pastas e operações.
-5. Executar os testes automatizados e teste ponta a ponta com arquivos sintéticos/sanitizados.
-6. Aprovar formalmente prazo de guarda, descarte e auditoria; até lá, manter expurgo automático desativado.
-7. Calibrar extração estruturada, staging e tela de revisão.
-8. Revisar migrations antes de qualquer alteração no Neon de homologação.
-9. Integrar ao sistema principal somente após autorização expressa.
+1. Concluir e registrar o teste real de isolamento RLS com as duas identidades e PDF sintético.
+2. Manter o adaptador bloqueado até revisão dos resultados e autorização expressa.
+3. Aprovar formalmente prazo de guarda, descarte e auditoria; até lá, manter expurgo automático desativado.
+4. Calibrar extração estruturada, staging e tela de revisão.
+5. Revisar migrations antes de qualquer alteração no Neon de homologação.
+6. Integrar ao sistema principal somente após autorização expressa.
