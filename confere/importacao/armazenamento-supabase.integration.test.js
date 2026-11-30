@@ -61,7 +61,6 @@ test('Supabase RLS: identidade técnica permitida e segunda identidade bloqueada
   const caminhoPermitido = `${prefixo}/${idTeste}.pdf`;
   const caminhoTentativa = `${prefixo}/${idTeste}-nao-autorizado.pdf`;
   const pdfSintetico = Buffer.from('%PDF-1.4\\n% CONFERE RLS TESTE SINTETICO\\n%%EOF\\n', 'utf8');
-  let tentativaSecundariaCriouObjeto = false;
 
   try {
     const envioTecnico = await tecnico.storage.from(bucket).upload(
@@ -86,7 +85,6 @@ test('Supabase RLS: identidade técnica permitida e segunda identidade bloqueada
       pdfSintetico,
       { contentType: 'application/pdf', cacheControl: '0', upsert: false }
     );
-    tentativaSecundariaCriouObjeto = !envioSecundario.error;
     assert.ok(envioSecundario.error,
       'A segunda identidade não autorizada NÃO pode enviar arquivos ao prefixo protegido.');
 
@@ -109,11 +107,6 @@ test('Supabase RLS: identidade técnica permitida e segunda identidade bloqueada
       'A identidade técnica deve conseguir excluir o próprio arquivo sintético.');
 
     // Evita deixar objeto de teste caso uma política permissiva tenha aceitado o envio indevido.
-    if (tentativaSecundariaCriouObjeto) {
-      await tecnico.storage.from(bucket).remove([caminhoTentativa]);
-      assert.fail('A segunda identidade conseguiu enviar arquivo; RLS está permissivo demais.');
-    }
-
     assert.ok(true, 'RLS confirmou permissões e bloqueios esperados.');
   } finally {
     // Limpeza restrita aos dois nomes aleatórios deste teste, no prefixo autorizado.
