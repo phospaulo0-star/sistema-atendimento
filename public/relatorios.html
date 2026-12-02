@@ -2811,51 +2811,73 @@ function aplicarDadosDiaAnteriorNoNovoRelatorio(){
  if(relEquipeAnterior?.content)chavesEquipeAnterior.forEach(k=>{
   if(Object.prototype.hasOwnProperty.call(relEquipeAnterior.content,k))atualizado[k]=relEquipeAnterior.content[k];
  });
- // Itens 29 e 29.1: usar registros do relatório do plantão anterior.
- // O formato é NOME, DATA DE SAÍDA, RETORNO PREVISTO, RETORNO REAL.
- // Retornos previstos para a data de abertura migram para o Item 29.1.
+ // Itens 29 e 29.1 — manter o histórico UMMVE entre TODAS as equipes.
+ // Cada episódio é identificado pelo interno + data de saída. A marcação permanece
+ // ativa enquanto não houver registro correspondente no Item 29.1 (retorno).
+ // A coluna 8 (índice 7), usada exclusivamente por CONTAR NO ITEM 35, nunca é herdada.
  const chave29='29 – LICENÇA JUDICIAL 7 DIAS (SAÍDA TEMPORÁRIA)';
  const chave291='29.1 – RETORNO DE LICENÇA JUDICIAL 7 DIAS (SAÍDA TEMPORÁRIA)';
- // UMMVE é uma marcação acumulada entre os plantões: consultar relatórios
- // anteriores de todas as equipes, inclusive registros que já passaram ao Item 29.1.
- // A coluna CONTAR NO ITEM 35 (índice 7) continua exclusiva do relatório atual.
- const ummveHistorico=new Set();
- const historicoUMMVE=reports.filter(r=>r&&r.content&&String(r.reportDate||'').slice(0,10)<dataAtual)
+ const chaveEpisodioUMMVE=(nome,saida)=>normalizarNomeInterno(nome)+'|'+String(saida||'').trim();
+ const historicoOrdenado=reports.filter(r=>r&&r.content&&String(r.reportDate||'').slice(0,10)<dataAtual)
   .sort((a,b)=>String(a.reportDate||'').slice(0,10).localeCompare(String(b.reportDate||'').slice(0,10))||Number(a.revision||0)-Number(b.revision||0));
- historicoUMMVE.forEach(rel=>{
-  [chave29,chave291].forEach(chave=>{
-   String(rel.content[chave]||'').split(/\r?\n/).forEach(linha=>{
-    const p=linha.split(/\t+/);
-    const nome=String(p[0]||'').trim();
-    const marcado=p.slice(8).some(c=>String(c||'').trim().toUpperCase()==='UMMVE');
-    if(nome&&marcado)ummveHistorico.add(normalizarNomeInterno(nome));
-   });
+ const episodiosUMMVE=new Map();
+ historicoOrdenado.forEach(rel=>{
+  // Primeiro registra/atualiza as licenças UMMVE que continuam em andamento.
+  String(rel.content[chave29]||'').split(/\r?\n/).forEach(linha=>{
+   const p=linha.split(/\t+/),nome=String(p[0]||'').trim(),saida=String(p[1]||'').trim();
+   if(!nome||!p.slice(8).some(c=>String(c||'').trim().toUpperCase()==='UMMVE'))return;
+   const id=chaveEpisodioUMMVE(nome,saida);
+   episodiosUMMVE.set(id,{nome,saida,retornoPrevisto:p[2]||calcularRetornoTemporaria(saida),retornoReal:p[3]||'',rgi:p[4]||'',pavilhao:p[5]||'',cela:p[6]||''});
+  });
+  // Um registro do Item 29.1 encerra somente o episódio da mesma saída.
+  String(rel.content[chave291]||'').split(/\r?\n/).forEach(linha=>{
+   const p=linha.split(/\t+/),nome=String(p[0]||'').trim(),saida=String(p[1]||'').trim();
+   if(!nome)return;
+   episodiosUMMVE.delete(chaveEpisodioUMMVE(nome,saida));
   });
  });
+ const emLicenca=[],retornos=[];
  if(relEquipeAnterior?.content){
   const linhas29=String(relEquipeAnterior.content[chave29]||'N/C.').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  const emLicenca=[],retornos=[];
   linhas29.forEach(l=>{
    if(/^N\/C\.?$/i.test(l))return;
-   const p=l.split(/\t+/);
-   const nome=p[0]||'',saida=p[1]||'',retornoPrevisto=p[2]||'',retornoReal=p[3]||'';
+   const p=l.split(/\t+/),nome=p[0]||'',saida=p[1]||'',retornoPrevisto=p[2]||'',retornoReal=p[3]||'';
    if(!nome.trim())return;
+   const ehUMMVE=p.slice(8).some(c=>String(c||'').trim().toUpperCase()==='UMMVE');
+   // Registros UMMVE são reconstruídos abaixo pelo histórico global, não apenas
+   // pelo relatório da equipe que entregou o plantão. Isso impede que desapareçam
+   // quando uma equipe intermediária não os recebeu no seu Item 29.
+   if(ehUMMVE)return;
    const retornoCalculado=calcularRetornoTemporaria(saida);
-   // Preserva os metadados do Item 29 do chefe anterior, especialmente a marcação UMMVE (coluna 9).
-   const marcaUMMVE=(p.slice(8).some(c=>String(c||'').trim().toUpperCase()==='UMMVE')||ummveHistorico.has(normalizarNomeInterno(nome)))?'UMMVE':'';
-   const camposBase=[nome,saida,'',retornoReal,p[4]||'',p[5]||'',p[6]||'','',marcaUMMVE];
+   const camposBase=[nome,saida,'',retornoReal,p[4]||'',p[5]||'',p[6]||'',''];
    if(retornoCalculado===dataAtual||retornoPrevisto===dataAtual){
-    // A marcação CONTAR NO ITEM 35 vale somente no relatório em que foi feita.
-    // Ao herdar o registro, limpa a coluna 8 (PLANTAO), mas preserva a coluna 9 (UMMVE).
-    retornos.push([nome,saida,retornoCalculado,retornoCalculado,p[4]||'',p[5]||'',p[6]||'','',marcaUMMVE].join('\t'));
+    retornos.push([nome,saida,retornoCalculado,retornoCalculado,p[4]||'',p[5]||'',p[6]||'',''].join('\t'));
    }else{
     camposBase[2]=retornoCalculado||retornoPrevisto;
     emLicenca.push(camposBase.join('\t'));
    }
   });
-  atualizado[chave29]=emLicenca.length?emLicenca.join('\n'):'N/C.';
-  atualizado[chave291]=retornos.length?retornos.join('\n'):'N/C.';
  }
+ // Reintroduz todos os episódios UMMVE ainda sem retorno registrado, mesmo que
+ // tenham passado por vários plantões/equipes sem constar no relatório imediatamente anterior.
+ episodiosUMMVE.forEach(r=>{
+  const retornoCalculado=calcularRetornoTemporaria(r.saida);
+  const linha=[r.nome,r.saida,retornoCalculado||r.retornoPrevisto,r.retornoReal,r.rgi,r.pavilhao,r.cela,'','UMMVE'];
+  const jaExiste=[...emLicenca,...retornos].some(l=>{
+   const p=l.split(/\t+/);
+   return normalizarNomeInterno(p[0])===normalizarNomeInterno(r.nome)&&String(p[1]||'')===String(r.saida||'');
+  });
+  if(jaExiste)return;
+  if((retornoCalculado||r.retornoPrevisto)&&String(retornoCalculado||r.retornoPrevisto)<=dataAtual){
+   linha[2]=retornoCalculado||r.retornoPrevisto;
+   linha[3]=r.retornoReal||linha[2];
+   retornos.push(linha.join('\t'));
+  }else{
+   emLicenca.push(linha.join('\t'));
+  }
+ });
+ atualizado[chave29]=emLicenca.length?emLicenca.join('\n'):'N/C.';
+ atualizado[chave291]=retornos.length?retornos.join('\n'):'N/C.';
  preencherContent(atualizado);
 }
 function aplicarDadosMesmaEquipeNoNovoRelatorio(){
