@@ -2824,14 +2824,14 @@ function aplicarDadosDiaAnteriorNoNovoRelatorio(){
  historicoOrdenado.forEach(rel=>{
   // Primeiro registra/atualiza as licenças UMMVE que continuam em andamento.
   String(rel.content[chave29]||'').split(/\r?\n/).forEach(linha=>{
-   const p=linha.split(/\t+/),nome=String(p[0]||'').trim(),saida=String(p[1]||'').trim();
+   const p=linha.split('\t'),nome=String(p[0]||'').trim(),saida=String(p[1]||'').trim();
    if(!nome||!p.slice(8).some(c=>String(c||'').trim().toUpperCase()==='UMMVE'))return;
    const id=chaveEpisodioUMMVE(nome,saida);
    episodiosUMMVE.set(id,{nome,saida,retornoPrevisto:p[2]||calcularRetornoTemporaria(saida),retornoReal:p[3]||'',rgi:p[4]||'',pavilhao:p[5]||'',cela:p[6]||''});
   });
   // Um registro do Item 29.1 encerra somente o episódio da mesma saída.
   String(rel.content[chave291]||'').split(/\r?\n/).forEach(linha=>{
-   const p=linha.split(/\t+/),nome=String(p[0]||'').trim(),saida=String(p[1]||'').trim();
+   const p=linha.split('\t'),nome=String(p[0]||'').trim(),saida=String(p[1]||'').trim();
    if(!nome)return;
    episodiosUMMVE.delete(chaveEpisodioUMMVE(nome,saida));
   });
@@ -2841,7 +2841,7 @@ function aplicarDadosDiaAnteriorNoNovoRelatorio(){
   const linhas29=String(relEquipeAnterior.content[chave29]||'N/C.').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   linhas29.forEach(l=>{
    if(/^N\/C\.?$/i.test(l))return;
-   const p=l.split(/\t+/),nome=p[0]||'',saida=p[1]||'',retornoPrevisto=p[2]||'',retornoReal=p[3]||'';
+   const p=l.split('\t'),nome=p[0]||'',saida=p[1]||'',retornoPrevisto=p[2]||'',retornoReal=p[3]||'';
    if(!nome.trim())return;
    const ehUMMVE=p.slice(8).some(c=>String(c||'').trim().toUpperCase()==='UMMVE');
    // Registros UMMVE são reconstruídos abaixo pelo histórico global, não apenas
@@ -2864,7 +2864,7 @@ function aplicarDadosDiaAnteriorNoNovoRelatorio(){
   const retornoCalculado=calcularRetornoTemporaria(r.saida);
   const linha=[r.nome,r.saida,retornoCalculado||r.retornoPrevisto,r.retornoReal,r.rgi,r.pavilhao,r.cela,'','UMMVE'];
   const jaExiste=[...emLicenca,...retornos].some(l=>{
-   const p=l.split(/\t+/);
+   const p=l.split('\t');
    return normalizarNomeInterno(p[0])===normalizarNomeInterno(r.nome)&&String(p[1]||'')===String(r.saida||'');
   });
   if(jaExiste)return;
