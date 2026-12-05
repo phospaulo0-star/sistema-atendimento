@@ -121,6 +121,7 @@ const colNome=coluna(nomesAceitos);
 const colRGI=coluna(['rgi']);
 const colPavilhao=coluna(['pavilhão','pavilhao','pav','pav.']);
 const colCela=coluna(['cela','célula','celula']);
+const colGenitora=coluna(['genitora','nome da genitora','mãe','mae','nome da mãe','nome da mae']);
 if(colNome<0||colRGI<0)throw new Error('A planilha não possui as colunas obrigatórias NOME DO INTERNO e RGI.');
 const novaBase=[];
 for(let i=indiceCabecalho+1;i<linhas.length;i++){
@@ -131,7 +132,8 @@ novaBase.push({
  nome,
  rgi:String(linha[colRGI]??'').trim(),
  pavilhao:String(colPavilhao>=0?(linha[colPavilhao]??''):'').trim(),
- cela:String(colCela>=0?(linha[colCela]??''):'').trim()
+ cela:String(colCela>=0?(linha[colCela]??''):'').trim(),
+ ...(colGenitora>=0?{genitora:String(linha[colGenitora]??'').trim()}: {})
 });
 }
 if(!novaBase.length)throw new Error('Não encontrei nenhum interno abaixo do cabeçalho. A base existente foi mantida.');
