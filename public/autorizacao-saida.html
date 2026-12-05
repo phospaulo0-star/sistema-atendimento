@@ -3,6 +3,11 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Autorização de Saída — CPAIG</title>
 <style>
+.doc,.doc *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+.doc .caption,
+.doc .travel-title,
+.doc .portaria th,
+.doc .destination-proof th{background-color:#d9d9d9!important;background-image:none!important}
 *{box-sizing:border-box}body{margin:0;background:#eef1f4;color:#17202a;font-family:Arial,sans-serif}
 header{background:#172b45;color:#fff;padding:14px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}header strong{color:#f3cf54}
 .wrap{max-width:1100px;margin:18px auto;padding:0 14px}.panel{background:#fff;border:1px solid #d5dbe2;border-radius:9px;padding:16px;margin-bottom:14px}
@@ -28,7 +33,7 @@ header{background:#172b45;color:#fff;padding:14px 22px;display:flex;justify-cont
 .doc-footer{margin-top:3mm;padding-top:2mm;border-top:1px solid #777;text-align:center;font:6.5pt Arial,sans-serif;color:#555;line-height:1.3;overflow-wrap:anywhere}.doc-footer a{color:#333}
 @media(max-width:800px){.doc{width:100%;min-height:0;padding:14px}.doc-head{grid-template-columns:60px 1fr}.doc-head img{width:50px;height:55px}.doc-head-text{font-size:7px}.doc-head-text .agency{font-size:6.5px}.doc-head-text .address{font-size:6px}.identity .value{font-size:9pt}.main-text{font-size:8pt}.signatures{gap:5mm}.lower-grid{grid-template-columns:1.25fr 1fr}}
 @page{size:A4 portrait;margin:0}
-@media print{.print-only{display:inline!important}html,body{width:210mm!important;margin:0!important;padding:0!important;background:#fff!important}header,.no-print{display:none!important}.wrap{width:210mm!important;max-width:none!important;margin:0!important;padding:0!important}
+@media print{.doc .caption,.doc .travel-title,.doc .portaria th,.doc .destination-proof th{background-color:#d9d9d9!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.print-only{display:inline!important}html,body{width:210mm!important;margin:0!important;padding:0!important;background:#fff!important}header,.no-print{display:none!important}.wrap{width:210mm!important;max-width:none!important;margin:0!important;padding:0!important}
 .doc{width:210mm!important;height:297mm!important;min-height:297mm!important;margin:0!important;padding:7mm 8mm!important;box-shadow:none!important;overflow:hidden;font-size:8pt!important}.doc-head{min-height:29mm!important;grid-template-columns:24mm 1fr!important}.doc-head img{width:21mm!important;height:25mm!important;object-fit:contain!important;object-position:center!important;clip-path:none!important}.doc-head-text{font-size:9.5pt!important;line-height:1.2!important}.doc-head-text .agency{font-size:8.8pt!important}.doc-head-text .address{font-size:8.2pt!important}
 .main-text{font-size:9pt!important;line-height:1.18!important;padding:2.5mm 3mm!important}.attention{font-size:8.3pt!important;line-height:1.2!important}.travel-title{font-size:8.5pt!important}.travel-options{font-size:8.5pt!important}.signatures{margin-top:22mm!important;margin-bottom:3mm!important}.portaria,.destination-proof{font-size:7.4pt!important}.portaria th,.destination-proof th{height:7.5mm!important}.portaria td{height:17mm!important}.destination-proof td{height:32mm!important}
 .doc-input,.dest-editor{border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;resize:none!important;padding:0!important}.dest-editor{display:none!important}.doc-footer{font-size:6.1pt!important}}
