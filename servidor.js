@@ -717,20 +717,42 @@ app.get('/api/internals/base', exigirBanco, exigirAutenticacao, async (_req, res
 app.put('/api/internals/base', exigirBanco, exigirAutenticacao, async (req, res) => {
   // Qualquer conta autenticada pode atualizar a base comum, conforme requisito do sistema.
   const items = req.body?.items;
-  if (!Array.isArray(items)) return res.status(400).json({ ok: false, message: 'A lista de internos nÃÂÃÂ£o tem formato vÃÂÃÂ¡lido.' });
+  if (!Array.isArray(items)) return res.status(400).json({ ok: false, message: 'A lista de internos não tem formato válido.' });
   if (items.length > 100000) return res.status(413).json({ ok: false, message: 'A planilha ultrapassa o limite de 100.000 registros.' });
-  const limpos = [];
-  const vistos = new Set();
-  for (const item of items) {
-    const nome = textoSeguro(item?.nome, 200);
-    if (!nome) continue;
-    const rgi = textoSeguro(item?.rgi, 80);
-    const chave = `${normalizarUsuario(nome)}|${rgi}`;
-    if (vistos.has(chave)) continue;
-    vistos.add(chave);
-    limpos.push({ nome, rgi, pavilhao: textoSeguro(item?.pavilhao, 100), cela: textoSeguro(item?.cela, 30) });
-  }
   try {
+    // Mantém a GENITORA já cadastrada quando uma importação antiga não traz essa coluna.
+    const baseAnterior = await pool.query('SELECT items FROM internal_base WHERE singleton_id=1');
+    const anteriores = Array.isArray(baseAnterior.rows[0]?.items) ? baseAnterior.rows[0].items : [];
+    const genitorasAnteriores = new Map();
+    for (const anterior of anteriores) {
+      const nomeAnterior = textoSeguro(anterior?.nome, 200);
+      if (!nomeAnterior) continue;
+      const rgiAnterior = textoSeguro(anterior?.rgi, 80);
+      genitorasAnteriores.set(`${normalizarUsuario(nomeAnterior)}|${rgiAnterior}`, textoSeguro(anterior?.genitora, 200));
+    }
+
+    const limpos = [];
+    const vistos = new Set();
+    for (const item of items) {
+      const nome = textoSeguro(item?.nome, 200);
+      if (!nome) continue;
+      const rgi = textoSeguro(item?.rgi, 80);
+      const chave = `${normalizarUsuario(nome)}|${rgi}`;
+      if (vistos.has(chave)) continue;
+      vistos.add(chave);
+      const temGenitoraNaImportacao = Object.prototype.hasOwnProperty.call(item || {}, 'genitora');
+      const genitora = temGenitoraNaImportacao
+        ? textoSeguro(item?.genitora, 200)
+        : (genitorasAnteriores.get(chave) || '');
+      limpos.push({
+        nome,
+        rgi,
+        pavilhao: textoSeguro(item?.pavilhao, 100),
+        cela: textoSeguro(item?.cela, 30),
+        genitora
+      });
+    }
+
     const result = await pool.query(
       `INSERT INTO internal_base(singleton_id, items, updated_by, updated_at) VALUES (1,$1::jsonb,$2,NOW())
        ON CONFLICT(singleton_id) DO UPDATE SET items=EXCLUDED.items, updated_by=EXCLUDED.updated_by, updated_at=NOW()
