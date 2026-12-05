@@ -678,6 +678,7 @@ const colNome=coluna("NOME DO INTERNO");
 const colRGI=coluna("RGI");
 const colPavilhao=coluna("PAVILHÃO");
 const colCela=coluna("CELA");
+const colGenitora=cabecalho.findIndex(c=>["genitora","nome da genitora","mae","nome da mae"].includes(normalizarTexto(c)));
 if(colNome<0||colRGI<0){alert("A planilha não possui as colunas necessárias.");return}
 const novaBase=[];
 for(let i=indiceCabecalho+1;i<linhas.length;i++){
@@ -688,7 +689,8 @@ novaBase.push({
 nome,
 rgi:String(linha[colRGI]||"").trim(),
 pavilhao:String(colPavilhao>=0?linha[colPavilhao]||"":"").trim(),
-cela:String(colCela>=0?linha[colCela]||"":"").trim()
+cela:String(colCela>=0?linha[colCela]||"":"").trim(),
+...(colGenitora>=0?{genitora:String(linha[colGenitora]||"").trim()}: {})
 });
 }
 const respostaEnvio=await fetch("/api/internals/base",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:novaBase})});
