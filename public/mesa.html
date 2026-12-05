@@ -1241,13 +1241,13 @@ for(let i=0;i<rows.length;i++){const h=rows[i].map(x=>normalizar(x));if(h.includ
 if(headerIndex<0)throw new Error("N&#xE3;o encontrei os cabe&#xE7;alhos NOME DO INTERNO e RGI.");
 const header=rows[headerIndex];
 const col=name=>header.findIndex(x=>normalizar(x)===normalizar(name));
-const cNome=col("NOME DO INTERNO"),cRgi=col("RGI"),cPav=col("PAVILH&#xC3;O"),cCela=col("CELA");
+const cNome=col("NOME DO INTERNO"),cRgi=col("RGI"),cPav=col("PAVILH&#xC3;O"),cCela=col("CELA"),cGenitora=header.findIndex(x=>["genitora","nome da genitora","mae","nome da mae"].includes(normalizar(x)));
 if(cNome<0||cRgi<0)throw new Error("A planilha precisa ter as colunas Nome do Interno e RGI.");
 const items=[];
 for(let i=headerIndex+1;i<rows.length;i++){
 const row=rows[i];const nome=String(row[cNome]||"").trim();
 if(!nome||normalizar(nome)==="totais")continue;
-items.push({nome,rgi:String(row[cRgi]||"").trim(),pavilhao:String(cPav>=0?row[cPav]||"":"").trim(),cela:String(cCela>=0?row[cCela]||"":"").trim()});
+items.push({nome,rgi:String(row[cRgi]||"").trim(),pavilhao:String(cPav>=0?row[cPav]||"":"").trim(),cela:String(cCela>=0?row[cCela]||"":"").trim(),...(cGenitora>=0?{genitora:String(row[cGenitora]||"").trim()}: {})});
 }
 if(!items.length)throw new Error("A planilha n&#xE3;o cont&#xE9;m internos para importar.");
 const response=await fetch("/api/internals/base",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
