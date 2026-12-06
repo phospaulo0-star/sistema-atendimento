@@ -44,8 +44,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: confere/package-lock.json
 
       - name: Conferir configuração protegida sem revelar valores
         shell: bash
@@ -73,7 +71,7 @@ jobs:
           echo "Todos os secrets obrigatórios estão presentes. Valores não serão exibidos."
 
       - name: Instalar dependências isoladas do CONFERE
-        run: npm ci --ignore-scripts --no-audit
+        run: npm install --ignore-scripts --no-audit
 
       - name: Executar teste real de isolamento RLS com PDF sintético
         run: npm run test:integration:supabase
