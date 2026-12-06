@@ -41,6 +41,24 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 - Não habilitar READY antes de concluir os testes reais de isolamento abaixo. Não configurar variáveis no Render nem fazer deploy nesta fase.
 - O uso é exclusivamente de homologação com arquivos sintéticos/sanitizados. Não enviar documentos reais de custodiados.
 
+### Execução do teste RLS pelo GitHub Actions
+
+Também existe o workflow manual `.github/workflows/confere-supabase-rls.yml`, restrito a esta branch e sem execução automática. Ele usa somente GitHub Actions Secrets e o PDF sintético do teste; não publica credenciais nos logs, não usa `service_role`, não acessa Neon e não faz deploy.
+
+Antes de executar, cadastre em **Settings → Secrets and variables → Actions → New repository secret** os sete secrets abaixo. Use os valores diretamente no formulário do GitHub; nunca os envie pelo chat nem os grave em arquivos do repositório:
+
+- `CONFERE_SUPABASE_URL`
+- `CONFERE_SUPABASE_PUBLISHABLE_KEY`
+- `CONFERE_SUPABASE_STORAGE_EMAIL`
+- `CONFERE_SUPABASE_STORAGE_PASSWORD`
+- `CONFERE_SUPABASE_STORAGE_USER_ID`
+- `CONFERE_SUPABASE_TEST_DENIED_EMAIL`
+- `CONFERE_SUPABASE_TEST_DENIED_PASSWORD`
+
+Depois, abra **Actions → Teste RLS do Supabase - CONFERE → Run workflow**, selecione a branch `feature/confere-pavilhoes`, marque a confirmação `executar_teste_rls` e inicie. O padrão é desmarcado; sem confirmação explícita o job não executa. Se algum secret estiver ausente, a etapa de pré-verificação interrompe o job sem imprimir valores.
+
+O workflow instala apenas as dependências do diretório `confere/` e executa `npm run test:integration:supabase`. O adaptador de armazenamento permanece bloqueado mesmo se o teste passar; habilitação e deploy exigem revisão separada e não são realizados por este workflow.
+
 ### Teste real de isolamento RLS (opt-in)
 
 O arquivo `importacao/armazenamento-supabase.integration.test.js` executa um teste externo real, separado dos testes simulados. Ele autentica a identidade técnica e uma segunda conta Auth temporária, confirma os UUIDs e usa somente um PDF sintético aleatório no bucket de homologação.
