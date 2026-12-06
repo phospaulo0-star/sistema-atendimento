@@ -1,0 +1,80 @@
+name: Teste RLS do Supabase - CONFERE
+
+on:
+  workflow_dispatch:
+    inputs:
+      executar_teste_rls:
+        description: "Confirmo executar o teste real com as duas contas e PDF sintético"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: confere-supabase-rls
+  cancel-in-progress: false
+
+jobs:
+  teste-rls:
+    if: ${{ inputs.executar_teste_rls == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: confere
+    env:
+      CONFERE_SUPABASE_URL: ${{ secrets.CONFERE_SUPABASE_URL }}
+      CONFERE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.CONFERE_SUPABASE_PUBLISHABLE_KEY }}
+      CONFERE_SUPABASE_STORAGE_EMAIL: ${{ secrets.CONFERE_SUPABASE_STORAGE_EMAIL }}
+      CONFERE_SUPABASE_STORAGE_PASSWORD: ${{ secrets.CONFERE_SUPABASE_STORAGE_PASSWORD }}
+      CONFERE_SUPABASE_STORAGE_USER_ID: ${{ secrets.CONFERE_SUPABASE_STORAGE_USER_ID }}
+      CONFERE_SUPABASE_TEST_DENIED_EMAIL: ${{ secrets.CONFERE_SUPABASE_TEST_DENIED_EMAIL }}
+      CONFERE_SUPABASE_TEST_DENIED_PASSWORD: ${{ secrets.CONFERE_SUPABASE_TEST_DENIED_PASSWORD }}
+      CONFERE_SUPABASE_STORAGE_BUCKET: confere-pdfs-testes
+      CONFERE_SUPABASE_STORAGE_PREFIX: confere-pdfs
+    steps:
+      - name: Baixar código da branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: confere/package-lock.json
+
+      - name: Conferir configuração protegida sem revelar valores
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in \
+            CONFERE_SUPABASE_URL \
+            CONFERE_SUPABASE_PUBLISHABLE_KEY \
+            CONFERE_SUPABASE_STORAGE_EMAIL \
+            CONFERE_SUPABASE_STORAGE_PASSWORD \
+            CONFERE_SUPABASE_STORAGE_USER_ID \
+            CONFERE_SUPABASE_TEST_DENIED_EMAIL \
+            CONFERE_SUPABASE_TEST_DENIED_PASSWORD
+          do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Secret obrigatório ausente: ${name}"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "Cadastre os secrets exigidos nas configurações do repositório e execute novamente."
+            exit 1
+          fi
+          echo "Todos os secrets obrigatórios estão presentes. Valores não serão exibidos."
+
+      - name: Instalar dependências isoladas do CONFERE
+        run: npm ci --ignore-scripts --no-audit
+
+      - name: Executar teste real de isolamento RLS com PDF sintético
+        run: npm run test:integration:supabase
+
