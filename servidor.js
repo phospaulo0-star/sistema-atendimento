@@ -3491,6 +3491,7 @@ function montarRotasPertencesVisitas(config) {
     const id=texto(req.params.id,80),client=await pool.connect();
     try{
       await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock($1::bigint)',[26261015]);await atualizarFechamentoAutomaticoVisitas(client);
+      const hoje=hojeCampoGrande();
       const atual=await client.query("SELECT e.entry_id,e.internal_name,l.list_number,l.day_list_number,l.visit_day,l.status AS list_status,d.status AS day_status FROM pv_visit_entries e JOIN pv_visit_lists l USING(list_number) JOIN pv_visit_days d ON d.visit_day=l.visit_day WHERE e.entry_id=$1 AND l.visit_day=$2 FOR UPDATE OF e,l,d",[id,hoje]);
       if(!atual.rowCount){
         await client.query('ROLLBACK');return res.status(409).json({ok:false,message:'Só é permitido alterar listas no próprio dia do cadastro.'});
