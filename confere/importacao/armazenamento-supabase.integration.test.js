@@ -60,7 +60,7 @@ test('Supabase RLS: identidade técnica permitida e segunda identidade bloqueada
   const idTeste = `rls-${randomUUID()}`;
   const caminhoPermitido = `${prefixo}/${idTeste}.pdf`;
   const caminhoTentativa = `${prefixo}/${idTeste}-nao-autorizado.pdf`;
-  const pdfSintetico = Buffer.from('%PDF-1.4\\n% CONFERE RLS TESTE SINTETICO\\n%%EOF\\n', 'utf8');
+  const pdfSintetico = Buffer.from('%PDF-1.4\n% CONFERE RLS TESTE SINTETICO\n%%EOF\n', 'utf8');
 
   try {
     const envioTecnico = await tecnico.storage.from(bucket).upload(
