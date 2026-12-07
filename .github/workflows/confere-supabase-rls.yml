@@ -1,3 +1,4 @@
+# Disparo controlado da validação RLS após cadastro dos secrets.
 name: Teste RLS do Supabase - CONFERE
 
 on:
