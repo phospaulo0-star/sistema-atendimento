@@ -43,9 +43,9 @@ Módulo em desenvolvimento isolado na branch `feature/confere-pavilhoes`.
 
 ### Execução do teste RLS pelo GitHub Actions
 
-Também existe o workflow manual `.github/workflows/confere-supabase-rls.yml`, restrito a esta branch e sem execução automática. Ele usa somente GitHub Actions Secrets e o PDF sintético do teste; não publica credenciais nos logs, não usa `service_role`, não acessa Neon e não faz deploy.
+O workflow `.github/workflows/confere-supabase-rls.yml` é restrito à branch `feature/confere-pavilhoes`. Para respeitar o isolamento da branch sem alterar `main`, ele é acionado por push somente quando a mensagem do commit contém exatamente a marca `[executar-rls-supabase]`. Commits normais não executam o teste externo; o job fica ignorado. O workflow não faz deploy.
 
-Antes de executar, cadastre em **Settings → Secrets and variables → Actions → New repository secret** os sete secrets abaixo. Use os valores diretamente no formulário do GitHub; nunca os envie pelo chat nem os grave em arquivos do repositório:
+Antes de solicitar a execução, cadastre em **Settings → Secrets and variables → Actions → New repository secret** os sete secrets abaixo. Use os valores diretamente no formulário do GitHub; nunca os envie pelo chat nem os grave em arquivos do repositório:
 
 - `CONFERE_SUPABASE_URL`
 - `CONFERE_SUPABASE_PUBLISHABLE_KEY`
@@ -55,9 +55,7 @@ Antes de executar, cadastre em **Settings → Secrets and variables → Actions 
 - `CONFERE_SUPABASE_TEST_DENIED_EMAIL`
 - `CONFERE_SUPABASE_TEST_DENIED_PASSWORD`
 
-Depois, abra **Actions → Teste RLS do Supabase - CONFERE → Run workflow**, selecione a branch `feature/confere-pavilhoes`, marque a confirmação `executar_teste_rls` e inicie. O padrão é desmarcado; sem confirmação explícita o job não executa. Se algum secret estiver ausente, a etapa de pré-verificação interrompe o job sem imprimir valores.
-
-O workflow instala apenas as dependências do diretório `confere/` e executa `npm run test:integration:supabase`. O adaptador de armazenamento permanece bloqueado mesmo se o teste passar; habilitação e deploy exigem revisão separada e não são realizados por este workflow.
+O workflow verifica a presença dos sete secrets sem imprimir seus valores. Se algum estiver ausente, interrompe o job. Quando os secrets estiverem cadastrados, um commit de execução com a marca acima iniciará o teste usando apenas as dependências do diretório `confere/` e o PDF sintético aleatório. O adaptador de armazenamento permanece bloqueado mesmo se o teste passar; habilitação e deploy exigem revisão separada.
 
 ### Teste real de isolamento RLS (opt-in)
 
