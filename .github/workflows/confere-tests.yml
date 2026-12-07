@@ -7,6 +7,7 @@ on:
     paths:
       - 'confere/**'
       - '.github/workflows/confere-tests.yml'
+      - '.github/workflows/confere-supabase-rls.yml'
   pull_request:
     branches:
       - feature/confere-pavilhoes
