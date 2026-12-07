@@ -1,13 +1,12 @@
 name: Teste RLS do Supabase - CONFERE
 
 on:
-  workflow_dispatch:
-    inputs:
-      executar_teste_rls:
-        description: "Confirmo executar o teste real com as duas contas e PDF sintético"
-        required: true
-        type: boolean
-        default: false
+  push:
+    branches:
+      - feature/confere-pavilhoes
+    paths:
+      - 'confere/importacao/armazenamento-supabase.integration.test.js'
+      - '.github/workflows/confere-supabase-rls.yml'
 
 permissions:
   contents: read
@@ -18,7 +17,7 @@ concurrency:
 
 jobs:
   teste-rls:
-    if: ${{ inputs.executar_teste_rls == true }}
+    if: ${{ contains(github.event.head_commit.message, '[executar-rls-supabase]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
