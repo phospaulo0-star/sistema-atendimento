@@ -63,6 +63,9 @@ test('Supabase RLS: as duas identidades autorizadas enviam, consultam e excluem 
     }
   };
   const clientes = contas.map(() => createClient(url, chave, opcoes));
+  const caminhos = contas.map(conta =>
+    `${prefixo}/rls-${conta.nome}-${randomUUID()}.pdf`
+  );
 
   try {
     const logins = await Promise.all(clientes.map((cliente, indice) =>
@@ -114,7 +117,9 @@ test('Supabase RLS: as duas identidades autorizadas enviam, consultam e excluem 
         `A conta ${contas[outro].nome} deve conseguir excluir o PDF.`);
     }
   } finally {
+    // Limpeza limitada aos nomes aleatórios criados exclusivamente por este teste.
     for (const cliente of clientes) {
+      await cliente.storage.from(bucket).remove(caminhos).catch(() => {});
       await cliente.auth.signOut().catch(() => {});
     }
   }
