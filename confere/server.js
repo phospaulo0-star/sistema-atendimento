@@ -21,6 +21,16 @@ function criarAplicacaoConfere({ pool = getConferePool(), armazenamentoPdf = cri
 
   const sessoes = criarServicoSessoes({ pool });
   const senhasDiarias = criarServicoSenhasDiarias({ pool });
+  app.get('/auth/supabase-config', (_req, res) => {
+    const url = process.env.CONFERE_SUPABASE_URL;
+    const chave = process.env.CONFERE_SUPABASE_PUBLISHABLE_KEY;
+    res.set('Cache-Control', 'no-store');
+    if (!url || !chave) {
+      return res.status(503).json({ ok: false, erro: 'RECUPERACAO_NAO_CONFIGURADA' });
+    }
+    return res.json({ ok: true, url, chave });
+  });
+
   app.use('/auth', criarRouterAuth({
     express,
     pool,
