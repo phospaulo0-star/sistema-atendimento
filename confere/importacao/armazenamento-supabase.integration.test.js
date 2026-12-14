@@ -82,10 +82,6 @@ test('Supabase RLS: as duas identidades autorizadas enviam, consultam e excluem 
     }
 
     const pdfSintetico = Buffer.from('%PDF-1.4\\n% CONFERE RLS TESTE SINTETICO\\n%%EOF\\n', 'utf8');
-    const caminhos = contas.map(conta =>
-      `${prefixo}/rls-${conta.nome}-${randomUUID()}.pdf`
-    );
-
     // Cada conta envia seu próprio PDF; a outra conta consulta e exclui.
     for (let i = 0; i < contas.length; i++) {
       const outro = 1 - i;
