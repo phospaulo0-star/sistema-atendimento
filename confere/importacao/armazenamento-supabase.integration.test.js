@@ -75,9 +75,16 @@ test('Supabase RLS: as duas identidades autorizadas enviam, consultam e excluem 
       })
     ));
 
+    const identidadeAutorizada = uid => {
+      if (uid === '9288b0cd-e783-4a86-8baf-0149a8dce2bd') return 'UUID autorizado da primeira conta';
+      if (uid === '7a9696d9-5195-4375-83a9-6714b4d68fb5') return 'UUID autorizado da segunda conta';
+      return 'UUID não reconhecido';
+    };
     for (let i = 0; i < logins.length; i++) {
       assert.ifError(logins[i].error);
-      assert.equal(logins[i].data.user.id.toLowerCase(), contas[i].uid,
+      const uidRetornado = logins[i].data.user.id.toLowerCase();
+      console.log(`Diagnóstico seguro — conta ${contas[i].nome}: login retornou [${identidadeAutorizada(uidRetornado)}]; segredo configurado contém [${identidadeAutorizada(contas[i].uid)}].`);
+      assert.equal(uidRetornado, contas[i].uid,
         `A conta ${contas[i].nome} precisa corresponder ao UUID configurado.`);
     }
 
