@@ -3240,7 +3240,16 @@ function formatarErro(res, e, mensagem) {
 
 async function inicializarPertencesVisitas(pool) {
   if (!pool) return;
-  await pool.query([
+  // Serializa a migração entre instâncias durante deploys/reinicializações.
+  // O lock é de sessão e permanece ativo em todas as consultas deste bloco.
+  const client = await pool.connect();
+  const lockKeyA = 20261215;
+  const lockKeyB = 31030;
+  let lockObtido = false;
+  try {
+    await client.query('SELECT pg_advisory_lock($1, $2)', [lockKeyA, lockKeyB]);
+    lockObtido = true;
+    await client.query([
     "ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;",
     "ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('admin','guiche','mesa','pertences','chefe','auxiliar'));",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS team TEXT;",
@@ -3286,8 +3295,8 @@ async function inicializarPertencesVisitas(pool) {
 
   // Executa a limpeza e a criação do índice em comandos separados.
   // Assim, uma duplicidade não desfaz a criação das tabelas acima.
-  await pool.query("DROP INDEX IF EXISTS pv_visit_one_open_list_per_day");
-  await pool.query(`WITH ranked_open AS (
+  await client.query("DROP INDEX IF EXISTS pv_visit_one_open_list_per_day");
+  await client.query(`WITH ranked_open AS (
     SELECT list_number,
            ROW_NUMBER() OVER (
              PARTITION BY visit_day
@@ -3300,9 +3309,16 @@ async function inicializarPertencesVisitas(pool) {
      SET status='closed', closed_at=COALESCE(l.closed_at,NOW())
     FROM ranked_open r
    WHERE l.list_number=r.list_number AND r.rn>1`);
-  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS pv_visit_one_open_list_per_day ON pv_visit_lists(visit_day) WHERE status='open'");
+  await client.query("CREATE UNIQUE INDEX IF NOT EXISTS pv_visit_one_open_list_per_day ON pv_visit_lists(visit_day) WHERE status='open'");
   // O índice parcial já existe; agora o ON CONFLICT (visit_day) WHERE status='open' é válido.
-  await pool.query("INSERT INTO pv_visit_lists(visit_day,day_list_number,status) SELECT (NOW() AT TIME ZONE 'America/Campo_Grande')::date,COALESCE(MAX(day_list_number),0)+1,'open' FROM pv_visit_lists WHERE visit_day=(NOW() AT TIME ZONE 'America/Campo_Grande')::date AND NOT EXISTS (SELECT 1 FROM pv_visit_lists WHERE visit_day=(NOW() AT TIME ZONE 'America/Campo_Grande')::date AND status='open') AND EXISTS (SELECT 1 FROM pv_visit_days WHERE visit_day=(NOW() AT TIME ZONE 'America/Campo_Grande')::date AND status='open') ON CONFLICT (visit_day) WHERE status='open' DO NOTHING");
+  await client.query("INSERT INTO pv_visit_lists(visit_day,day_list_number,status) SELECT (NOW() AT TIME ZONE 'America/Campo_Grande')::date,COALESCE(MAX(day_list_number),0)+1,'open' FROM pv_visit_lists WHERE visit_day=(NOW() AT TIME ZONE 'America/Campo_Grande')::date AND NOT EXISTS (SELECT 1 FROM pv_visit_lists WHERE visit_day=(NOW() AT TIME ZONE 'America/Campo_Grande')::date AND status='open') AND EXISTS (SELECT 1 FROM pv_visit_days WHERE visit_day=(NOW() AT TIME ZONE 'America/Campo_Grande')::date AND status='open') ON CONFLICT (visit_day) WHERE status='open' DO NOTHING");
+  } finally {
+    try {
+      if (lockObtido) await client.query('SELECT pg_advisory_unlock($1, $2)', [lockKeyA, lockKeyB]);
+    } finally {
+      client.release();
+    }
+  }
 }
 
 function montarRotasPertencesVisitas(config) {
