@@ -116,9 +116,13 @@ test('Supabase RLS: as duas identidades autorizadas enviam, consultam e excluem 
       const exclusaoOutraConta = await armazenamentoOutro.remove([caminhos[i]]);
       console.log(`Diagnóstico seguro — exclusão por conta ${contas[outro].nome}: erro=${exclusaoOutraConta.error ? (exclusaoOutraConta.error.statusCode || exclusaoOutraConta.error.status || exclusaoOutraConta.error.code || 'sim') : 'nenhum'}; objetos retornados=${Array.isArray(exclusaoOutraConta.data) ? exclusaoOutraConta.data.length : 'não informado'}.`);
       assert.ifError(exclusaoOutraConta.error);
-      const leituraAposExclusao = await armazenamentoDono.download(caminhos[i]);
-      console.log(`Diagnóstico seguro — leitura após exclusão pela conta proprietária ${contas[i].nome}: erro=${leituraAposExclusao.error ? (leituraAposExclusao.error.statusCode || leituraAposExclusao.error.status || leituraAposExclusao.error.code || 'sim') : 'nenhum'}; arquivo presente=${Boolean(leituraAposExclusao.data)}.`);
-      assert.ok(leituraAposExclusao.error || !leituraAposExclusao.data,
+      // Confirma a remoção pela listagem de metadados, evitando falso positivo de cache no download.
+      const nomeArquivo = caminhos[i].split('/').pop();
+      const verificacaoListagem = await armazenamentoDono.list(prefixo, { search: nomeArquivo, limit: 100 });
+      assert.ifError(verificacaoListagem.error);
+      const aindaListado = (verificacaoListagem.data || []).some(item => item.name === nomeArquivo);
+      console.log(`Diagnóstico seguro — listagem após exclusão pela conta proprietária ${contas[i].nome}: arquivo ainda listado=${aindaListado}.`);
+      assert.equal(aindaListado, false,
         `A conta ${contas[outro].nome} deve conseguir excluir o PDF.`);
     }
   } finally {
