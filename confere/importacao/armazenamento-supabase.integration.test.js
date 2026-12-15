@@ -114,8 +114,10 @@ test('Supabase RLS: as duas identidades autorizadas enviam, consultam e excluem 
         `A conta ${contas[outro].nome} também deve conseguir consultar o PDF.`);
 
       const exclusaoOutraConta = await armazenamentoOutro.remove([caminhos[i]]);
+      console.log(`Diagnóstico seguro — exclusão por conta ${contas[outro].nome}: erro=${exclusaoOutraConta.error ? (exclusaoOutraConta.error.statusCode || exclusaoOutraConta.error.status || exclusaoOutraConta.error.code || 'sim') : 'nenhum'}; objetos retornados=${Array.isArray(exclusaoOutraConta.data) ? exclusaoOutraConta.data.length : 'não informado'}.`);
       assert.ifError(exclusaoOutraConta.error);
       const leituraAposExclusao = await armazenamentoDono.download(caminhos[i]);
+      console.log(`Diagnóstico seguro — leitura após exclusão pela conta proprietária ${contas[i].nome}: erro=${leituraAposExclusao.error ? (leituraAposExclusao.error.statusCode || leituraAposExclusao.error.status || leituraAposExclusao.error.code || 'sim') : 'nenhum'}; arquivo presente=${Boolean(leituraAposExclusao.data)}.`);
       assert.ok(leituraAposExclusao.error || !leituraAposExclusao.data,
         `A conta ${contas[outro].nome} deve conseguir excluir o PDF.`);
     }
