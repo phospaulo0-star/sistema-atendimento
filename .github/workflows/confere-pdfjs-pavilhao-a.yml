@@ -1,0 +1,122 @@
+name: Teste PDF.js real - Pavilhao A
+
+on:
+  push:
+    branches:
+      - feature/confere-pavilhoes
+    paths:
+      - '.github/workflows/confere-pdfjs-pavilhao-a.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: confere-pdfjs-pavilhao-a
+  cancel-in-progress: false
+
+jobs:
+  testar-leitura:
+    if: ${{ contains(github.event.head_commit.message, '[testar-pdfjs-pavilhao-a]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: confere
+    env:
+      CONFERE_SUPABASE_URL: ${{ secrets.CONFERE_SUPABASE_URL }}
+      CONFERE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.CONFERE_SUPABASE_PUBLISHABLE_KEY }}
+      CONFERE_SUPABASE_STORAGE_EMAIL: ${{ secrets.CONFERE_SUPABASE_STORAGE_EMAIL }}
+      CONFERE_SUPABASE_STORAGE_PASSWORD: ${{ secrets.CONFERE_SUPABASE_STORAGE_PASSWORD }}
+    steps:
+      - name: Baixar codigo da branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validar configuracao sem revelar segredos
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in CONFERE_SUPABASE_URL CONFERE_SUPABASE_PUBLISHABLE_KEY CONFERE_SUPABASE_STORAGE_EMAIL CONFERE_SUPABASE_STORAGE_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Secret obrigatorio ausente: ${name}"
+              exit 1
+            fi
+          done
+          echo "Configuracao presente; valores protegidos."
+
+      - name: Instalar dependencias do CONFERE
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Baixar PDF V3 do bucket de testes e executar PDF.js real
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const { createClient } = require('@supabase/supabase-js');
+          const { extrairPdf } = require('./importacao/leitor-pdf');
+
+          (async () => {
+            const supabase = createClient(
+              process.env.CONFERE_SUPABASE_URL,
+              process.env.CONFERE_SUPABASE_PUBLISHABLE_KEY,
+              { auth: { persistSession: false, autoRefreshToken: false } }
+            );
+            const { error: authError } = await supabase.auth.signInWithPassword({
+              email: process.env.CONFERE_SUPABASE_STORAGE_EMAIL,
+              password: process.env.CONFERE_SUPABASE_STORAGE_PASSWORD
+            });
+            assert.ifError(authError);
+
+            const bucket = 'confere-pdfs-testes';
+            const objectPath = 'confere-pdfs/CONFERE_PAVILHAO_A_TESTE_CELAS_001_A_030_LEITURA_V3.pdf';
+            const { data, error } = await supabase.storage.from(bucket).download(objectPath);
+            assert.ifError(error);
+            assert.ok(data, 'O Supabase nao retornou o PDF V3.');
+
+            const buffer = Buffer.from(await data.arrayBuffer());
+            const resultado = await extrairPdf(buffer);
+
+            const resumo = {
+              motor: resultado.nomeMotor,
+              versaoMotor: resultado.versaoMotor,
+              paginas: resultado.quantidadePaginas,
+              celas: resultado.celasIdentificadas,
+              registros: resultado.quantidadeRegistrosExtraidos,
+              registrosSemCela: resultado.quantidadeRegistrosSemCela,
+              registrosSemProcedencia: resultado.quantidadeRegistrosSemProcedencia,
+              registrosSemSetorTrabalho: resultado.quantidadeRegistrosSemSetorTrabalho,
+              linhasPendentes: resultado.quantidadeLinhasPendentes,
+              duplicidades: resultado.quantidadePossiveisDuplicidades,
+              paginasDuplicadas: resultado.quantidadePaginasDuplicadas,
+              totalDeclarado: resultado.validacaoTotais.totalPavilhaoDeclarado,
+              totalExtraido: resultado.validacaoTotais.totalExtraido,
+              somaTotaisCelas: resultado.validacaoTotais.somaTotaisCelas,
+              aprovado: resultado.validacaoTotais.aprovado,
+              pendenciasTotalGeral: resultado.validacaoTotais.pendenciasTotalGeral,
+              divergenciasTotais: resultado.validacaoTotais.divergenciasTotais
+            };
+            console.log(JSON.stringify(resumo, null, 2));
+
+            assert.equal(resultado.nomeMotor, 'pdfjs-dist');
+            assert.equal(resultado.versaoMotor, '4.10.38');
+            assert.equal(resultado.quantidadePaginas, 10);
+            assert.equal(resultado.celasIdentificadas.length, 30);
+            assert.deepEqual(resultado.celasIdentificadas, Array.from({ length: 30 }, (_, i) => i + 1));
+            assert.equal(resultado.quantidadeRegistrosExtraidos, 120);
+            assert.equal(resultado.quantidadeRegistrosSemCela, 0);
+            assert.equal(resultado.quantidadeRegistrosSemProcedencia, 0);
+            assert.equal(resultado.quantidadeRegistrosSemSetorTrabalho, 0);
+            assert.equal(resultado.validacaoTotais.totalPavilhaoDeclarado, 120);
+            assert.equal(resultado.validacaoTotais.totalExtraido, 120);
+            assert.equal(resultado.validacaoTotais.somaTotaisCelas, 120);
+            assert.equal(resultado.validacaoTotais.aprovado, true);
+          })().catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
