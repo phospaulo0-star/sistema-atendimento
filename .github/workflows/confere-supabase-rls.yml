@@ -1,4 +1,5 @@
 # Disparo controlado da validação RLS após cadastro dos secrets.
+# Execução solicitada em 2026-12-15; ambiente exclusivo de testes.
 name: Teste RLS do Supabase - CONFERE
 
 on:
